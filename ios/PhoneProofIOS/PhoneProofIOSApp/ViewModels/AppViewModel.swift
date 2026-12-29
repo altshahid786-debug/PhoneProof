@@ -96,7 +96,7 @@ final class AppViewModel: ObservableObject {
                 capabilities: adapter.capabilities,
                 collectedFields: [
                     "usbHostSupport": CollectedValue(
-                        value: "false",
+                        value: .bool(false),
                         collectionMethod: .unavailable,
                         availabilityStatus: .unavailable,
                         collectedAtEpochMs: now,

@@ -200,4 +200,106 @@ final class PhoneProofCoreTests: XCTestCase {
         try store.delete(id: bundle.id)
         XCTAssertTrue(store.loadAll().isEmpty)
     }
+
+    func testAndroidExportedBundleDecodesWithOptionalFieldsAndMixedScalars() throws {
+        // Matches InspectionBundleExporter.java output (no technicianName, report: null, mixed scalars)
+        let androidJson = """
+        {
+          "schemaVersion": "1.0.0",
+          "exportedAtEpochMs": 1735460000000,
+          "inspection": {
+            "id": "22222222-3333-4444-8555-666666666666",
+            "deviceLabel": "Pixel 8 Pro",
+            "status": "COMPLETED",
+            "consentGranted": true,
+            "consentTimestampEpochMs": 1735459900000,
+            "connectionSummary": "USB ADB authorized",
+            "notes": "",
+            "createdAtEpochMs": 1735459900000,
+            "updatedAtEpochMs": 1735460000000,
+            "completedAtEpochMs": 1735460000000
+          },
+          "controller": {
+            "platform": "ANDROID",
+            "osVersion": "Android 15 (API 35)",
+            "appVersion": "0.7.0-phase7",
+            "usbHostSupported": true
+          },
+          "target": {
+            "platform": "ANDROID",
+            "transportMode": "USB_ADB_AUTHORIZED",
+            "capabilities": {
+              "usbDescriptorRead": true,
+              "adbReadOnlyShell": true,
+              "guidedManual": true
+            },
+            "collectedFields": {
+              "usbVidPid": {
+                "value": "0x18D1:0x4EE7",
+                "collectionMethod": "USB_DESCRIPTOR",
+                "availabilityStatus": "AVAILABLE",
+                "collectedAtEpochMs": 1735459910000,
+                "limitations": "USB VID/PID hint only."
+              },
+              "batteryTempDeciC": {
+                "value": 312,
+                "collectionMethod": "AUTOMATED_ADB",
+                "availabilityStatus": "AVAILABLE",
+                "collectedAtEpochMs": 1735459920000
+              },
+              "voltageV": {
+                "value": 4.18,
+                "collectionMethod": "AUTOMATED_ADB",
+                "availabilityStatus": "AVAILABLE",
+                "collectedAtEpochMs": 1735459920000
+              },
+              "isCharging": {
+                "value": true,
+                "collectionMethod": "AUTOMATED_ADB",
+                "availabilityStatus": "AVAILABLE",
+                "collectedAtEpochMs": 1735459920000
+              },
+              "imei": {
+                "value": null,
+                "collectionMethod": "UNAVAILABLE",
+                "availabilityStatus": "RESTRICTED",
+                "collectedAtEpochMs": 1735459920000
+              }
+            }
+          },
+          "results": [
+            {
+              "testId": "bat_telemetry",
+              "category": "BATTERY",
+              "testName": "Battery Level, Voltage & Temperature",
+              "status": "PASS",
+              "testMethod": "AUTOMATED_ADB",
+              "timestampEpochMs": 1735459920000
+            }
+          ],
+          "auditEvents": [
+            {
+              "id": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+              "inspectionId": "22222222-3333-4444-8555-666666666666",
+              "eventType": "SESSION_COMPLETED",
+              "summary": "Completed on Android.",
+              "timestampEpochMs": 1735460000000
+            }
+          ],
+          "report": null
+        }
+        """
+
+        let decoded = try InspectionBundleCodec.decode(Data(androidJson.utf8))
+        XCTAssertEqual(decoded.controller.platform, .android)
+        XCTAssertEqual(decoded.inspection.technicianName, "")
+        XCTAssertNil(decoded.report)
+        XCTAssertEqual(decoded.evidence.count, 0)
+        XCTAssertEqual(decoded.target.collectedFields["usbVidPid"]?.value, .string("0x18D1:0x4EE7"))
+        XCTAssertEqual(decoded.target.collectedFields["batteryTempDeciC"]?.value, .integer(312))
+        XCTAssertEqual(decoded.target.collectedFields["voltageV"]?.value, .double(4.18))
+        XCTAssertEqual(decoded.target.collectedFields["isCharging"]?.value, .bool(true))
+        XCTAssertEqual(decoded.target.collectedFields["imei"]?.value, .null)
+        XCTAssertEqual(decoded.results.first?.actualValue, "")
+    }
 }

@@ -132,15 +132,66 @@ public enum InspectionStatus: String, Codable, CaseIterable {
     }
 }
 
+/// Scalar value matching `inspection-schema.json` `$defs.collectedValue.properties.value`
+/// (`string | number | boolean | null`).
+public enum JSONScalar: Codable, Equatable, Sendable {
+    case string(String)
+    case integer(Int64)
+    case double(Double)
+    case bool(Bool)
+    case null
+
+    public var displayString: String {
+        switch self {
+        case .string(let v): return v
+        case .integer(let v): return String(v)
+        case .double(let v): return String(v)
+        case .bool(let v): return v ? "true" : "false"
+        case .null: return ""
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let boolVal = try? container.decode(Bool.self) {
+            self = .bool(boolVal)
+        } else if let intVal = try? container.decode(Int64.self) {
+            self = .integer(intVal)
+        } else if let doubleVal = try? container.decode(Double.self) {
+            self = .double(doubleVal)
+        } else if let strVal = try? container.decode(String.self) {
+            self = .string(strVal)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Expected JSON scalar (string, number, boolean, or null) for CollectedValue.value"
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .string(let v): try container.encode(v)
+        case .integer(let v): try container.encode(v)
+        case .double(let v): try container.encode(v)
+        case .bool(let v): try container.encode(v)
+        case .null: try container.encodeNil()
+        }
+    }
+}
+
 public struct CollectedValue: Codable, Equatable {
-    public let value: String?
+    public let value: JSONScalar?
     public let collectionMethod: TestMethod
     public let availabilityStatus: AvailabilityStatus
     public let collectedAtEpochMs: Int64
     public let limitations: String?
 
     public init(
-        value: String?,
+        value: JSONScalar?,
         collectionMethod: TestMethod,
         availabilityStatus: AvailabilityStatus,
         collectedAtEpochMs: Int64,
@@ -224,6 +275,28 @@ public struct DiagnosticResult: Identifiable, Codable, Equatable {
         self.evidenceReference = evidenceReference
         self.timestampEpochMs = timestampEpochMs
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case resultId, testId, category, testName, status, testMethod
+        case expectedValue, actualValue, technicianNotes, errorInfo
+        case evidenceReference, timestampEpochMs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.resultId = try c.decodeIfPresent(String.self, forKey: .resultId) ?? UUID().uuidString.lowercased()
+        self.testId = try c.decode(String.self, forKey: .testId)
+        self.category = try c.decode(TestCategory.self, forKey: .category)
+        self.testName = try c.decode(String.self, forKey: .testName)
+        self.status = try c.decode(TestStatus.self, forKey: .status)
+        self.testMethod = try c.decode(TestMethod.self, forKey: .testMethod)
+        self.expectedValue = try c.decodeIfPresent(String.self, forKey: .expectedValue) ?? ""
+        self.actualValue = try c.decodeIfPresent(String.self, forKey: .actualValue) ?? ""
+        self.technicianNotes = try c.decodeIfPresent(String.self, forKey: .technicianNotes) ?? ""
+        self.errorInfo = try c.decodeIfPresent(String.self, forKey: .errorInfo) ?? ""
+        self.evidenceReference = try c.decodeIfPresent(String.self, forKey: .evidenceReference) ?? ""
+        self.timestampEpochMs = try c.decode(Int64.self, forKey: .timestampEpochMs)
+    }
 }
 
 public struct EvidenceAttachment: Identifiable, Codable, Equatable {
@@ -235,6 +308,22 @@ public struct EvidenceAttachment: Identifiable, Codable, Equatable {
     public let sha256Hash: String
     public let caption: String
     public let createdAtEpochMs: Int64
+
+    private enum CodingKeys: String, CodingKey {
+        case id, inspectionId, testId, mimeType, relativeFileName, sha256Hash, caption, createdAtEpochMs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.inspectionId = try c.decode(String.self, forKey: .inspectionId)
+        self.testId = try c.decodeIfPresent(String.self, forKey: .testId)
+        self.mimeType = try c.decode(String.self, forKey: .mimeType)
+        self.relativeFileName = try c.decodeIfPresent(String.self, forKey: .relativeFileName) ?? ""
+        self.sha256Hash = try c.decode(String.self, forKey: .sha256Hash)
+        self.caption = try c.decodeIfPresent(String.self, forKey: .caption) ?? ""
+        self.createdAtEpochMs = try c.decode(Int64.self, forKey: .createdAtEpochMs)
+    }
 }
 
 public struct AuditEvent: Identifiable, Codable, Equatable {
@@ -268,6 +357,43 @@ public struct ReportMetadata: Codable, Equatable {
     public let signedLocally: Bool
     public let limitationsDisclaimer: String
     public let createdAtEpochMs: Int64
+
+    public init(
+        reportId: String,
+        verificationId: String,
+        payloadSha256: String,
+        signatureAlgorithm: String,
+        signatureBase64: String?,
+        signedLocally: Bool,
+        limitationsDisclaimer: String,
+        createdAtEpochMs: Int64
+    ) {
+        self.reportId = reportId
+        self.verificationId = verificationId
+        self.payloadSha256 = payloadSha256
+        self.signatureAlgorithm = signatureAlgorithm
+        self.signatureBase64 = signatureBase64
+        self.signedLocally = signedLocally
+        self.limitationsDisclaimer = limitationsDisclaimer
+        self.createdAtEpochMs = createdAtEpochMs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case reportId, verificationId, payloadSha256, signatureAlgorithm
+        case signatureBase64, signedLocally, limitationsDisclaimer, createdAtEpochMs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.reportId = try c.decode(String.self, forKey: .reportId)
+        self.verificationId = try c.decode(String.self, forKey: .verificationId)
+        self.payloadSha256 = try c.decode(String.self, forKey: .payloadSha256)
+        self.signatureAlgorithm = try c.decodeIfPresent(String.self, forKey: .signatureAlgorithm) ?? "NONE"
+        self.signatureBase64 = try c.decodeIfPresent(String.self, forKey: .signatureBase64)
+        self.signedLocally = try c.decode(Bool.self, forKey: .signedLocally)
+        self.limitationsDisclaimer = try c.decode(String.self, forKey: .limitationsDisclaimer)
+        self.createdAtEpochMs = try c.decode(Int64.self, forKey: .createdAtEpochMs)
+    }
 }
 
 public struct TargetCapabilities: Codable, Equatable {
@@ -313,6 +439,18 @@ public struct TargetInfo: Codable, Equatable {
         self.capabilities = capabilities
         self.collectedFields = collectedFields
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case platform, transportMode, capabilities, collectedFields
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.platform = try c.decode(TargetPlatform.self, forKey: .platform)
+        self.transportMode = try c.decode(TransportMode.self, forKey: .transportMode)
+        self.capabilities = try c.decode(TargetCapabilities.self, forKey: .capabilities)
+        self.collectedFields = try c.decodeIfPresent([String: CollectedValue].self, forKey: .collectedFields) ?? [:]
+    }
 }
 
 public struct InspectionRecord: Identifiable, Codable, Equatable {
@@ -331,11 +469,11 @@ public struct InspectionRecord: Identifiable, Codable, Equatable {
     public init(
         id: String = UUID().uuidString.lowercased(),
         deviceLabel: String,
-        technicianName: String,
+        technicianName: String = "",
         status: InspectionStatus = .created,
         consentGranted: Bool,
         consentTimestampEpochMs: Int64?,
-        connectionSummary: String,
+        connectionSummary: String = "",
         notes: String = "",
         createdAtEpochMs: Int64 = Date.epochMillisecondsNow,
         updatedAtEpochMs: Int64 = Date.epochMillisecondsNow,
@@ -352,6 +490,26 @@ public struct InspectionRecord: Identifiable, Codable, Equatable {
         self.createdAtEpochMs = createdAtEpochMs
         self.updatedAtEpochMs = updatedAtEpochMs
         self.completedAtEpochMs = completedAtEpochMs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, deviceLabel, technicianName, status, consentGranted, consentTimestampEpochMs
+        case connectionSummary, notes, createdAtEpochMs, updatedAtEpochMs, completedAtEpochMs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.deviceLabel = try c.decode(String.self, forKey: .deviceLabel)
+        self.technicianName = try c.decodeIfPresent(String.self, forKey: .technicianName) ?? ""
+        self.status = try c.decode(InspectionStatus.self, forKey: .status)
+        self.consentGranted = try c.decode(Bool.self, forKey: .consentGranted)
+        self.consentTimestampEpochMs = try c.decodeIfPresent(Int64.self, forKey: .consentTimestampEpochMs)
+        self.connectionSummary = try c.decodeIfPresent(String.self, forKey: .connectionSummary) ?? ""
+        self.notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        self.createdAtEpochMs = try c.decode(Int64.self, forKey: .createdAtEpochMs)
+        self.updatedAtEpochMs = try c.decode(Int64.self, forKey: .updatedAtEpochMs)
+        self.completedAtEpochMs = try c.decodeIfPresent(Int64.self, forKey: .completedAtEpochMs)
     }
 }
 
@@ -388,6 +546,24 @@ public struct InspectionBundle: Identifiable, Codable, Equatable {
         self.evidence = evidence
         self.auditEvents = auditEvents
         self.report = report
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, exportedAtEpochMs, inspection, controller
+        case target, results, evidence, auditEvents, report
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.schemaVersion = try c.decode(String.self, forKey: .schemaVersion)
+        self.exportedAtEpochMs = try c.decodeIfPresent(Int64.self, forKey: .exportedAtEpochMs) ?? 0
+        self.inspection = try c.decode(InspectionRecord.self, forKey: .inspection)
+        self.controller = try c.decode(ControllerInfo.self, forKey: .controller)
+        self.target = try c.decode(TargetInfo.self, forKey: .target)
+        self.results = try c.decode([DiagnosticResult].self, forKey: .results)
+        self.evidence = try c.decodeIfPresent([EvidenceAttachment].self, forKey: .evidence) ?? []
+        self.auditEvents = try c.decode([AuditEvent].self, forKey: .auditEvents)
+        self.report = try c.decodeIfPresent(ReportMetadata.self, forKey: .report)
     }
 }
 

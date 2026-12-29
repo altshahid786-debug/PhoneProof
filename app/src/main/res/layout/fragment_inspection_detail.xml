@@ -102,6 +102,14 @@
             android:layout_marginTop="@dimen/pp_space_sm"
             android:text="Open USB Connection Screen" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAntiFraudFromDetail"
+            style="@style/Widget.PhoneProof.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:text="@string/action_anti_fraud" />
+
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.PhoneProof.Card"
             android:layout_width="match_parent"

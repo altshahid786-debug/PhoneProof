@@ -1,0 +1,519 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/pp_bg_canvas"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/pp_space_lg">
+
+        <!-- Honest Scope Banner -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Used-Phone Anti-Fraud &amp; iPhone Check"
+                    android:textColor="@color/pp_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Built for pre-purchase intake with zero Developer Mode, zero jailbreak, and 100% offline analysis."
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="HONEST LIMITATION: No software tool can definitively prove or disprove a skilled display IC transfer or a replacement cell welded onto an original BMS board. Use these risk clues alongside physical inspection."
+                    android:textColor="@color/pp_status_warning"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="iPhone Official Checks:\n• Settings → General → About → Parts &amp; Service History (Genuine / Used / Unknown / Finish Repair)\n• Diagnostics Mode (Recovery Assistant): Power off → press &amp; hold Side button\n• Logs: Settings → Privacy &amp; Security → Analytics &amp; Improvements → Analytics Data (panic-full / ResetCounter)"
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Section 1: Display IC-Swap & Physical Anti-Tamper Checklist -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="1. Display IC-Swap &amp; Physical Anti-Tamper"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenBlackCheck"
+                    style="@style/Widget.PhoneProof.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:text="Open #000000 Reference Screen" />
+
+                <CheckBox
+                    android:id="@+id/cbOledGreyGlow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="OLED panel glows grey/blue on pure black (LCD copy clue)"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cbThickChin"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Thick bottom chin or uneven rounded corners"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cbPoorTilt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Off-angle color shift or weak max brightness"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cbTrueToneMissing"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="True Tone / auto-brightness missing or erratic"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cbActivationLock"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Activation Lock / Find My / Carrier / EMI Lock active"
+                    android:textColor="@color/pp_status_fail"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cbScrewMarks"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Screw tool marks, glue residue, or frame lift"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cbLciTriggered"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Liquid Contact Indicator (LCI) pink / red"
+                    android:textColor="@color/pp_status_fail"
+                    android:textSize="13sp" />
+
+                <CheckBox
+                    android:id="@+id/cbDustCamera"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Dust or smudges inside camera lens glass"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_md"
+                    android:text="Apple Parts &amp; Service History (if iPhone):"
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/cgAppleParts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPartsNa"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="N/A (Android)" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPartsNone"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="No History" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPartsGenuine"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Genuine" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPartsUsed"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Used" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPartsUnknown"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Unknown" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPartsFinish"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Finish Repair" />
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Section 2: Battery Age vs Cycle-Count Red-Flag Checker -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="2. Battery Age vs Cycle-Count Checker"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Flags suspiciously fresh readings on older phones or high health at high cycles (possible BMS boost/reset)."
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:hint="Age (mo)">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etBatAgeMonths"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:maxLength="3" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="4dp"
+                        android:layout_weight="1"
+                        android:hint="Health %">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etBatHealthPct"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:maxLength="3" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:hint="Cycles">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etBatCycles"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:maxLength="5" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCheckCycles"
+                    style="@style/Widget.PhoneProof.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:text="Check Age vs Cycles" />
+
+                <TextView
+                    android:id="@+id/tvCycleMismatchResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Not evaluated yet."
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_md"
+                    android:text="PhoneProof Agent 3-Min Stress Test Result (Android):"
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/cgStressRisk"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipStressNotRun"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Not Run" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipStressLow"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Low Risk" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipStressModerate"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Moderate" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipStressHigh"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="High Risk" />
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Section 3: Offline iPhone panic-full / ResetCounter Analyzer -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="3. Offline iPhone panic-full (.ips) Analyzer"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Zero storage permission, zero jailbreak, zero upload. Pick an exported .ips/.txt file or paste text below (reads max 256 KB)."
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPickPanicFile"
+                    style="@style/Widget.PhoneProof.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:text="Pick .ips / .txt Log File" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:hint="Or paste panic-full / ResetCounter log text">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etPanicLog"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine|textNoSuggestions"
+                        android:maxLines="8"
+                        android:minLines="4"
+                        android:textSize="11sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnalyzePanic"
+                    style="@style/Widget.PhoneProof.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:text="Analyze Panic Log Offline" />
+
+                <TextView
+                    android:id="@+id/tvPanicResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="2dp"
+                    android:text="No log analyzed yet."
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Section 4: Evaluate & Save Risk Summary -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEvaluateRisk"
+            style="@style/Widget.PhoneProof.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_lg"
+            android:text="Evaluate Pre-Purchase Risk" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardRiskResult"
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md"
+            android:layout_marginBottom="@dimen/pp_space_xl"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:id="@+id/tvRiskBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_status_pill"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvRiskDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_md"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCopyRisk"
+                        style="@style/Widget.PhoneProof.Button.Outlined"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:text="Copy Summary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveRiskToSession"
+                        style="@style/Widget.PhoneProof.Button.Primary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:text="Save to Session" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+</ScrollView>

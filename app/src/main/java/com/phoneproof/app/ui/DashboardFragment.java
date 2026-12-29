@@ -53,6 +53,7 @@ public class DashboardFragment extends Fragment {
             nav.navigate(R.id.usbConnectionFragment, args);
         });
         binding.btnQrWebTestDash.setOnClickListener(v -> nav.navigate(R.id.qrWebTestFragment));
+        binding.btnAntiFraudDash.setOnClickListener(v -> nav.navigate(R.id.shopAntiFraudFragment));
         binding.btnNewInspection.setOnClickListener(v -> nav.navigate(R.id.newInspectionFragment));
         binding.btnConnectDevice.setOnClickListener(v -> nav.navigate(R.id.usbConnectionFragment));
         binding.btnDeviceOverview.setOnClickListener(v -> nav.navigate(R.id.deviceOverviewFragment));

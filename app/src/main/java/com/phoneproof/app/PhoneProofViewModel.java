@@ -718,6 +718,14 @@ public class PhoneProofViewModel extends AndroidViewModel {
         inspectionRepo.updateTestResult(inspectionId, testId, status, method, actualValue, notes);
     }
 
+    public void recordAuditEvent(
+            @Nullable String inspectionId,
+            @NonNull String eventType,
+            @NonNull String summary
+    ) {
+        inspectionRepo.recordSystemAuditEvent(inspectionId, eventType, summary);
+    }
+
     public void updateInspectionStatus(
             @NonNull String inspectionId,
             @NonNull InspectionStatus status,

@@ -96,7 +96,9 @@ public final class AgentPayloadBuilder {
         root.put("touchCoveragePct", touchCoveragePct);
         root.put("maxTouchPointsSeen", maxTouchPointsSeen);
         root.put("notes", notes == null ? "" : notes.trim());
+        String stressObs = snap.actualValues.get("bat_charging_obs");
         root.put("fullSummary", snap.readableSummary
+                + (stressObs == null || stressObs.isEmpty() ? "" : "\nBattery Stress Test: " + stressObs)
                 + (micSummary == null || micSummary.isEmpty() ? "" : "\nMicrophone: " + micSummary));
 
         JSONObject results = new JSONObject();

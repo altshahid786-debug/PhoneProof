@@ -203,6 +203,27 @@ public struct CollectedValue: Codable, Equatable {
         self.collectedAtEpochMs = collectedAtEpochMs
         self.limitations = limitations
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case value, collectionMethod, availabilityStatus, collectedAtEpochMs, limitations
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if container.contains(.value) {
+            if try container.decodeNil(forKey: .value) {
+                self.value = .null
+            } else {
+                self.value = try container.decode(JSONScalar.self, forKey: .value)
+            }
+        } else {
+            self.value = nil
+        }
+        self.collectionMethod = try container.decode(TestMethod.self, forKey: .collectionMethod)
+        self.availabilityStatus = try container.decode(AvailabilityStatus.self, forKey: .availabilityStatus)
+        self.collectedAtEpochMs = try container.decode(Int64.self, forKey: .collectedAtEpochMs)
+        self.limitations = try container.decodeIfPresent(String.self, forKey: .limitations)
+    }
 }
 
 public struct DiagnosticTestDefinition: Identifiable, Codable, Equatable {

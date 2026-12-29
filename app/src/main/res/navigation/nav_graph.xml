@@ -80,4 +80,9 @@
         android:name="com.phoneproof.app.ui.QrWebTestFragment"
         android:label="No-Dev QR Web Test" />
 
+    <fragment
+        android:id="@+id/shopAntiFraudFragment"
+        android:name="com.phoneproof.app.ui.ShopAntiFraudFragment"
+        android:label="@string/action_anti_fraud" />
+
 </navigation>

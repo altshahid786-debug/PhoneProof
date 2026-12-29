@@ -82,6 +82,14 @@
             android:layout_marginTop="@dimen/pp_space_sm"
             android:text="@string/action_qr_web_test" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAntiFraudDash"
+            style="@style/Widget.PhoneProof.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:text="@string/action_anti_fraud" />
+
         <!-- Primary Actions -->
         <LinearLayout
             android:layout_width="match_parent"

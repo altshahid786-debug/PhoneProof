@@ -217,6 +217,55 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- 3-Minute Battery Stress & Voltage-Sag Test -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Agent.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="3-Minute Battery Stress &amp; Voltage-Sag Test"
+                    android:textColor="@color/pa_warn"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Unplug charger first. Measures % drain, mV sag, and °C rise under safe CPU load (auto-stops at 180s or 46°C) to help spot worn/boosted cells. Cannot guarantee BMS authenticity."
+                    android:textColor="@color/pa_text_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tvStressResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="monospace"
+                    android:text="Not run yet."
+                    android:textColor="@color/pa_text"
+                    android:textSize="11sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStressTest"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Start 3-Min Battery Stress Test" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Manual Confirmations -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.Agent.Card"

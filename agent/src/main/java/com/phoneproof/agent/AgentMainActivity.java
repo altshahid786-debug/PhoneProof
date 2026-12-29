@@ -58,6 +58,9 @@ public class AgentMainActivity extends AppCompatActivity {
     private ActivityAgentMainBinding binding;
     private AgentSnapshotCollector.AgentSnapshot latestSnapshot;
     private final AgentAudioHelper audioHelper = new AgentAudioHelper();
+    private AgentBatteryStressHelper stressHelper;
+    private String stressSummary = "";
+    private String stressTestStatus = "";
     private final Map<String, String> manualStatuses = new LinkedHashMap<>();
     private final Map<String, MaterialButton> confirmButtons = new LinkedHashMap<>();
     private int touchCoveragePct = 0;
@@ -95,6 +98,7 @@ public class AgentMainActivity extends AppCompatActivity {
         binding = ActivityAgentMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        stressHelper = new AgentBatteryStressHelper(this);
         buildConfirmationRows();
         refreshHardware();
 
@@ -127,6 +131,8 @@ public class AgentMainActivity extends AppCompatActivity {
             }
         });
 
+        binding.btnStressTest.setOnClickListener(v -> toggleStressTest());
+
         binding.btnSendLocal.setOnClickListener(v -> sendToController());
         binding.btnCopyJson.setOnClickListener(v -> copyJson(v));
         binding.btnShareJson.setOnClickListener(v -> shareJson());
@@ -136,8 +142,47 @@ public class AgentMainActivity extends AppCompatActivity {
         });
     }
 
+    private void toggleStressTest() {
+        if (stressHelper.isRunning()) {
+            stressHelper.stop();
+            return;
+        }
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        binding.btnStressTest.setText("Stop Stress Test Early");
+        stressHelper.start(new AgentBatteryStressHelper.Listener() {
+            @Override
+            public void onProgress(String statusText) {
+                if (binding != null) {
+                    binding.tvStressResult.setText(statusText);
+                }
+            }
+
+            @Override
+            public void onFinished(com.phoneproof.core.model.BatteryStressAnalyzer.StressResult result) {
+                if (isDestroyed() || isFinishing()) {
+                    return;
+                }
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                stressSummary = result.getSummary();
+                stressTestStatus = result.getTestStatus().name();
+                if (latestSnapshot != null) {
+                    latestSnapshot.actualValues.put("bat_charging_obs", stressSummary);
+                    latestSnapshot.autoStatuses.put("bat_charging_obs", stressTestStatus);
+                }
+                if (binding != null) {
+                    binding.tvStressResult.setText(result.getRiskLevel().getLabel() + ": " + stressSummary);
+                    binding.btnStressTest.setText("Re-run 3-Min Battery Stress Test");
+                }
+            }
+        });
+    }
+
     private void refreshHardware() {
         latestSnapshot = AgentSnapshotCollector.collect(this);
+        if (!stressSummary.isEmpty() && !stressTestStatus.isEmpty()) {
+            latestSnapshot.actualValues.put("bat_charging_obs", stressSummary);
+            latestSnapshot.autoStatuses.put("bat_charging_obs", stressTestStatus);
+        }
         binding.tvSummary.setText(latestSnapshot.readableSummary);
     }
 
@@ -332,6 +377,9 @@ public class AgentMainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         audioHelper.stopTone();
+        if (stressHelper != null) {
+            stressHelper.stopSilently();
+        }
         super.onDestroy();
     }
 }

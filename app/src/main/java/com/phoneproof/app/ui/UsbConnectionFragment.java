@@ -71,6 +71,7 @@ public class UsbConnectionFragment extends Fragment {
         binding.rvUsbDevices.setAdapter(adapter);
 
         binding.btnRunFullSweep.setOnClickListener(v -> viewModel.startFullDiagnosticSweep());
+        binding.btnOpenQrWebTest.setOnClickListener(v -> nav.navigate(R.id.qrWebTestFragment));
         binding.btnScanUsb.setOnClickListener(v -> viewModel.scanUsbDevices());
         binding.btnOpenDevSettings.setOnClickListener(v -> openDeveloperOrUsbSettings());
         binding.btnCopySweepLog.setOnClickListener(v -> copyCurrentDiagnosticLog(v));
@@ -82,6 +83,12 @@ public class UsbConnectionFragment extends Fragment {
         binding.btnRequestPermission.setOnClickListener(v -> {
             if (currentActive != null) {
                 viewModel.requestUsbPermission(currentActive.getDescriptor().getDeviceName());
+            }
+        });
+
+        binding.btnReadMtp.setOnClickListener(v -> {
+            if (currentActive != null) {
+                viewModel.readMtpInfo(currentActive.getDescriptor().getDeviceName());
             }
         });
 
@@ -124,6 +131,14 @@ public class UsbConnectionFragment extends Fragment {
         });
 
         viewModel.observeUsbSnapshot().observe(getViewLifecycleOwner(), this::renderSnapshot);
+
+        viewModel.observeMtpResult().observe(getViewLifecycleOwner(), mtp -> {
+            if (mtp == null || binding == null) {
+                return;
+            }
+            binding.tvMtpSummary.setVisibility(View.VISIBLE);
+            binding.tvMtpSummary.setText("MTP (No Dev Mode): " + mtp.toCompactSummary());
+        });
 
         viewModel.observeFullSweepReport().observe(getViewLifecycleOwner(), report -> {
             if (report == null || binding == null) {
@@ -292,6 +307,7 @@ public class UsbConnectionFragment extends Fragment {
         binding.tvNextStep.setText(report.getClassification().getLimitationOrNextStep());
 
         binding.btnRequestPermission.setEnabled(!desc.hasPermission());
+        binding.btnReadMtp.setEnabled(desc.hasPermission() && !claimed);
         binding.btnVerifyClaim.setEnabled(desc.hasPermission() && report.getClassification().isAdbReady() && !claimed);
         binding.btnReleaseUsb.setEnabled(claimed);
 

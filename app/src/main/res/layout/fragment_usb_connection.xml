@@ -77,6 +77,14 @@
             android:layout_marginTop="@dimen/pp_space_md"
             android:text="@string/action_run_full_sweep" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenQrWebTest"
+            style="@style/Widget.PhoneProof.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:text="@string/action_qr_web_test" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -245,6 +253,15 @@
                     android:textSize="12sp"
                     android:visibility="gone" />
 
+                <TextView
+                    android:id="@+id/tvMtpSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/pp_primary"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRequestPermission"
                     style="@style/Widget.PhoneProof.Button.Tonal"
@@ -252,6 +269,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/pp_space_md"
                     android:text="@string/action_request_permission" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReadMtp"
+                    style="@style/Widget.PhoneProof.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:text="@string/action_read_mtp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnVerifyClaim"

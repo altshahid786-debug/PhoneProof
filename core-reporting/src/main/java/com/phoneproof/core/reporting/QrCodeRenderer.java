@@ -51,4 +51,12 @@ public final class QrCodeRenderer {
         bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
         return bitmap;
     }
+
+    public static Bitmap renderBitmapOrNull(String payload, int sizePx) {
+        try {
+            return renderBitmap(payload, sizePx);
+        } catch (WriterException ex) {
+            return null;
+        }
+    }
 }

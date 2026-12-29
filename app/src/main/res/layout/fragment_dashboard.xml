@@ -74,6 +74,14 @@
             android:layout_marginTop="@dimen/pp_space_md"
             android:text="@string/action_run_full_sweep" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnQrWebTestDash"
+            style="@style/Widget.PhoneProof.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:text="@string/action_qr_web_test" />
+
         <!-- Primary Actions -->
         <LinearLayout
             android:layout_width="match_parent"

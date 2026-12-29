@@ -2,11 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        Offline-first by design: PhoneProof intentionally requests NO INTERNET permission
-        for core inspection milestones.
+        Offline-first by design: PhoneProof makes NO outbound internet or cloud calls.
+        INTERNET permission is required on Android solely to bind the temporary, token-protected
+        local LAN / Mobile Hotspot ServerSocket in QrWebTestFragment for Zero-Developer-Mode
+        target browser diagnostics.
         usb.host is marked required="false" so unsupported controller phones can still install
-        the app, see an honest capability warning, and run guided manual inspections.
+        the app, see an honest capability warning, and run guided manual or QR browser tests.
     -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature
         android:name="android.hardware.usb.host"
         android:required="false" />

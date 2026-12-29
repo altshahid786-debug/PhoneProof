@@ -53,15 +53,18 @@ public class PhoneProofViewModel extends AndroidViewModel {
     // Deterministic one-tap sweep state (guarded against stale LiveData replays and loops)
     private boolean sweepActive = false;
     private boolean sweepPermRequested = false;
+    private boolean sweepMtpRequested = false;
     private boolean sweepClaimRequested = false;
     private boolean sweepAdbRequested = false;
     private long sweepStartedAtMs = 0L;
+    private long sweepMtpStartedAtMs = Long.MAX_VALUE;
     private long sweepAdbStartedAtMs = 0L;
     private int sweepPass = 0;
     private int sweepWarn = 0;
     private int sweepFail = 0;
     private final java.util.List<String> sweepLines = new java.util.ArrayList<>();
     private androidx.lifecycle.Observer<UsbConnectionSnapshot> sweepUsbObserver;
+    private androidx.lifecycle.Observer<com.phoneproof.core.usb.MtpProbeResult> sweepMtpObserver;
     private androidx.lifecycle.Observer<AdbHostController.Status> sweepAdbStatusObserver;
     private androidx.lifecycle.Observer<AdbDiagnosticSnapshot> sweepAdbSnapshotObserver;
     private boolean sweepObserversAttached = false;
@@ -95,6 +98,10 @@ public class PhoneProofViewModel extends AndroidViewModel {
         return usbEngine.observeSnapshot();
     }
 
+    public LiveData<com.phoneproof.core.usb.MtpProbeResult> observeMtpResult() {
+        return usbEngine.observeMtpResult();
+    }
+
     public LiveData<AdbHostController.Status> observeAdbStatus() {
         return adbController.observeStatus();
     }
@@ -109,6 +116,10 @@ public class PhoneProofViewModel extends AndroidViewModel {
 
     public void scanUsbDevices() {
         usbEngine.scanDevices();
+    }
+
+    public void readMtpInfo(@NonNull String deviceName) {
+        usbEngine.readMtpInfo(deviceName);
     }
 
     public void onUsbAttachedIntent(@Nullable android.hardware.usb.UsbDevice device) {
@@ -139,16 +150,19 @@ public class PhoneProofViewModel extends AndroidViewModel {
 
     /**
      * Runs the entire automated pipeline in one tap:
-     * Host check -> USB scan -> Permission prompt -> Interface claim -> ADB RSA auth ->
-     * All 17 allowlisted read-only telemetry checks (incl. Battery Health) -> Error report.
+     * Host check -> USB scan -> Permission prompt ->
+     *   If ADB enabled: Interface claim -> ADB RSA auth -> all 17 telemetry checks (incl. Battery Health)
+     *   If Developer Mode OFF (no ADB): Auto USB MTP read (Manufacturer, Model, Storage) + QR Web guidance!
      */
     public void startFullDiagnosticSweep() {
         ensureSweepObservers();
         sweepActive = true;
         sweepPermRequested = false;
+        sweepMtpRequested = false;
         sweepClaimRequested = false;
         sweepAdbRequested = false;
         sweepStartedAtMs = System.currentTimeMillis();
+        sweepMtpStartedAtMs = Long.MAX_VALUE;
         sweepAdbStartedAtMs = Long.MAX_VALUE;
         sweepPass = 0;
         sweepWarn = 0;
@@ -164,12 +178,44 @@ public class PhoneProofViewModel extends AndroidViewModel {
             return;
         }
         sweepUsbObserver = this::handleSweepUsbSnapshot;
+        sweepMtpObserver = this::handleSweepMtpResult;
         sweepAdbStatusObserver = this::handleSweepAdbStatus;
         sweepAdbSnapshotObserver = this::handleSweepAdbSnapshot;
         usbEngine.observeSnapshot().observeForever(sweepUsbObserver);
+        usbEngine.observeMtpResult().observeForever(sweepMtpObserver);
         adbController.observeStatus().observeForever(sweepAdbStatusObserver);
         adbController.observeLatestSnapshot().observeForever(sweepAdbSnapshotObserver);
         sweepObserversAttached = true;
+    }
+
+    private void handleSweepMtpResult(@Nullable com.phoneproof.core.usb.MtpProbeResult mtp) {
+        if (!sweepActive || !sweepMtpRequested || mtp == null
+                || mtp.getCollectedAtMs() < sweepMtpStartedAtMs) {
+            return;
+        }
+        if (mtp.isSuccess()) {
+            sweepPass++;
+            sweepLines.add("[PASS] MTP (No Dev Mode): " + mtp.toCompactSummary());
+            String activeId = activeInspectionId.getValue();
+            if (activeId != null && !activeId.isEmpty()) {
+                inspectionRepo.updateTestResult(activeId, "dev_identification", TestStatus.PASS,
+                        TestMethod.USB_DESCRIPTOR, mtp.getDeviceDisplayName(),
+                        "Read via USB MTP (no Developer Options).");
+                if (!mtp.getStorageSummary().isEmpty()) {
+                    inspectionRepo.updateTestResult(activeId, "dev_storage_info", TestStatus.PASS,
+                            TestMethod.USB_DESCRIPTOR, mtp.getStorageSummary(),
+                            "Read via USB MTP (no Developer Options).");
+                }
+                sweepLines.add("[PASS] Saved MTP identity/storage to active inspection session.");
+            }
+            sweepLines.add("[INFO] For live Display, Touch, Multi-Touch, Speaker & Vibration without Developer Mode, tap 'No-Dev QR Web Test (UPI Safe)'.");
+            finishSweep("MTP read succeeded (no Developer Mode required): " + mtp.getDeviceDisplayName());
+        } else {
+            sweepWarn++;
+            sweepLines.add("[WARN] MTP probe: " + mtp.getErrorMessage());
+            sweepLines.add("[INFO] For live Display, Touch, Multi-Touch, Speaker & Vibration without Developer Mode, tap 'No-Dev QR Web Test (UPI Safe)'.");
+            finishSweep("USB detected without Developer Mode — use File Transfer (MTP) or No-Dev QR Web Test.");
+        }
     }
 
     private void handleSweepUsbSnapshot(@Nullable UsbConnectionSnapshot snap) {
@@ -187,7 +233,7 @@ public class PhoneProofViewModel extends AndroidViewModel {
         if (state == com.phoneproof.core.model.UsbConnectionState.USB_HOST_UNSUPPORTED) {
             sweepFail++;
             sweepLines.add("[FAIL] 1/5 Controller USB Host unsupported: " + snap.getHostSupportDetail());
-            sweepLines.add("[INFO] Use Guided Manual Inspection on this controller device.");
+            sweepLines.add("[INFO] Tap 'No-Dev QR Web Test (UPI Safe)' to test the target phone over hotspot/Wi-Fi.");
             finishSweep("USB Host unsupported on controller phone.");
             return;
         }
@@ -206,10 +252,8 @@ public class PhoneProofViewModel extends AndroidViewModel {
             } else {
                 sweepLines.add("[HINT] Check data cable (not charge-only), enable OTG toggle in Settings (OPPO/Realme/OnePlus/Vivo/Xiaomi), unlock target phone, and select File Transfer/PTP.");
             }
-            sweepLines.add("[SKIP] 3/5 USB permission skipped (no device).");
-            sweepLines.add("[SKIP] 4/5 ADB interface claim skipped (no device).");
-            sweepLines.add("[SKIP] 5/5 ADB telemetry & battery health skipped (no device).");
-            finishSweep("No USB device detected — see hints & raw probe log below.");
+            sweepLines.add("[INFO] No cable needed for 'No-Dev QR Web Test (UPI Safe)' — tests screen, touch, speakers & vibration directly on the target phone.");
+            finishSweep("No USB device detected — see hints, raw log, or use No-Dev QR Web Test.");
             return;
         }
 
@@ -225,7 +269,7 @@ public class PhoneProofViewModel extends AndroidViewModel {
         if (state == com.phoneproof.core.model.UsbConnectionState.PERMISSION_DENIED) {
             sweepFail++;
             sweepLines.add("[FAIL] 3/5 USB permission denied by user on controller phone.");
-            sweepLines.add("[SKIP] 4/5–5/5 ADB claim & telemetry skipped.");
+            sweepLines.add("[SKIP] 4/5–5/5 MTP/ADB checks skipped.");
             finishSweep("USB permission denied.");
             return;
         }
@@ -242,12 +286,13 @@ public class PhoneProofViewModel extends AndroidViewModel {
         addSweepLineOnce("[PASS] 3/5 USB permission granted.");
 
         if (state == com.phoneproof.core.model.UsbConnectionState.CONNECTED_NO_ADB_INTERFACE) {
-            sweepWarn++;
-            sweepLines.add("[WARN] 4/5 No ADB interface (0xFF/0x42/0x01) exposed: "
-                    + active.getClassification().getSummary());
-            sweepLines.add("[HINT] " + active.getClassification().getLimitationOrNextStep());
-            sweepLines.add("[SKIP] 5/5 ADB telemetry & battery health require USB debugging enabled.");
-            finishSweep("USB detected, but ADB debugging interface is off (or Apple iOS).");
+            if (!sweepMtpRequested) {
+                sweepMtpRequested = true;
+                sweepMtpStartedAtMs = System.currentTimeMillis();
+                sweepLines.add("[INFO] 4/5 No ADB interface (Developer Mode is OFF — UPI stays safe). Trying USB MTP File Transfer readout...");
+                emitSweepReport(true, false, "Reading MTP device & storage info (no Developer Mode)...");
+                usbEngine.readMtpInfo(active.getDescriptor().getDeviceName());
+            }
             return;
         }
 
@@ -395,6 +440,7 @@ public class PhoneProofViewModel extends AndroidViewModel {
     protected void onCleared() {
         if (sweepObserversAttached) {
             usbEngine.observeSnapshot().removeObserver(sweepUsbObserver);
+            usbEngine.observeMtpResult().removeObserver(sweepMtpObserver);
             adbController.observeStatus().removeObserver(sweepAdbStatusObserver);
             adbController.observeLatestSnapshot().removeObserver(sweepAdbSnapshotObserver);
             sweepObserversAttached = false;

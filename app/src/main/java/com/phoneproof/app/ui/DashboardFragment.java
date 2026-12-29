@@ -52,6 +52,7 @@ public class DashboardFragment extends Fragment {
             args.putBoolean("autoSweep", true);
             nav.navigate(R.id.usbConnectionFragment, args);
         });
+        binding.btnQrWebTestDash.setOnClickListener(v -> nav.navigate(R.id.qrWebTestFragment));
         binding.btnNewInspection.setOnClickListener(v -> nav.navigate(R.id.newInspectionFragment));
         binding.btnConnectDevice.setOnClickListener(v -> nav.navigate(R.id.usbConnectionFragment));
         binding.btnDeviceOverview.setOnClickListener(v -> nav.navigate(R.id.deviceOverviewFragment));

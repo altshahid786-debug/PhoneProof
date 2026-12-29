@@ -64,6 +64,7 @@ public final class UsbConnectionEngine {
     private final ExecutorService usbExecutor;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<UsbConnectionSnapshot> snapshotLiveData = new MutableLiveData<>();
+    private final MutableLiveData<MtpProbeResult> mtpResultLiveData = new MutableLiveData<>();
     @Nullable
     private final EventLogger eventLogger;
 
@@ -140,6 +141,40 @@ public final class UsbConnectionEngine {
 
     public LiveData<UsbConnectionSnapshot> observeSnapshot() {
         return snapshotLiveData;
+    }
+
+    public LiveData<MtpProbeResult> observeMtpResult() {
+        return mtpResultLiveData;
+    }
+
+    /**
+     * Reads standard MTP device & storage info without Developer Options or USB Debugging.
+     * Opens a dedicated connection (never steals an active ADB claim) and closes it immediately.
+     */
+    public void readMtpInfo(@NonNull String deviceName) {
+        usbExecutor.execute(() -> {
+            if (!capability.isSupported() || usbManager == null) {
+                mtpResultLiveData.postValue(MtpProbeResult.failure(
+                        "USB Host unsupported on controller device.", System.currentTimeMillis()));
+                return;
+            }
+            UsbDevice device = findDeviceByName(deviceName);
+            if (device == null) {
+                mtpResultLiveData.postValue(MtpProbeResult.failure(
+                        "USB device is no longer attached.", System.currentTimeMillis()));
+                return;
+            }
+            appendLog("MTP: Reading standard File Transfer info from " + formatVidPid(device) + "...");
+            MtpProbeResult result = MtpProbeReader.read(usbManager, device);
+            if (result.isSuccess()) {
+                appendLog("MTP: OK — " + result.toCompactSummary());
+                logEvent("MTP_INFO_READ", result.toCompactSummary());
+            } else {
+                appendLog("MTP: WARN — " + result.getErrorMessage());
+                logEvent("MTP_INFO_UNAVAILABLE", result.getErrorMessage());
+            }
+            mtpResultLiveData.postValue(result);
+        });
     }
 
     public void start() {

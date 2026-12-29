@@ -15,3 +15,9 @@
 *.aab
 *.ap_
 *.dex
+__pycache__/
+*.py[cod]
+windows/**/dist/
+windows/**/build/
+*.spec
+

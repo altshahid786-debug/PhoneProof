@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/pp_bg_canvas"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/pp_space_lg">
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="PhoneProof"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvVersion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="monospace"
+                    android:textColor="@color/pp_primary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="Native Java Android diagnostic controller for retail counters, second-hand dealers, and mobile repair technicians. Offline-first: zero INTERNET permission requested in core builds."
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Engineering Roadmap Status"
+                    android:textColor="@color/pp_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="5dp"
+                    android:text="✅ Phase 1: Project foundation, Java 17 multi-module architecture, Material 3 dark theme, Room DB (10 entities/DAOs)\n✅ Phase 2: USB Host capability check, descriptor classifier, safe API 34+ permissions, interface claim verification\n⏳ Phase 3: ADB Host bulk transport, RSA auth, read-only command execution (pending Phase 2 physical QA)\n⏳ Phase 4: Device identification, battery, RAM &amp; storage parsers\n⏳ Phase 5: Guided interactive test screens (display/touch/audio/camera)\n⏳ Phase 6: Interrupted-session recovery polish\n⏳ Phase 7: PDF report engine, QR code &amp; Android Keystore signing\n⏳ Phase 8: Cross-OEM physical device QA &amp; hardening"
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md"
+            android:layout_marginBottom="@dimen/pp_space_lg">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Core Libraries &amp; Licenses"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="• AndroidX AppCompat, Core, SplashScreen, Activity, Fragment, ConstraintLayout, RecyclerView, Lifecycle, Navigation, Room 2.6.1 — Apache-2.0\n• Material Components for Android 1.12.0 — Apache-2.0\n• JUnit 4.13.2 (test only) — EPL-1.0\n• Evaluated &amp; deferred: libadb-android (dual GPL-3.0/Apache-2.0 with unaudited note &amp; LGPL-3.0 transitive dep) — Phase 3 plans a clean first-party USB bulk ADB transport."
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+</ScrollView>

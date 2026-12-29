@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PhoneProof</string>
+    <string name="app_tagline">USB Smartphone Diagnostic Controller</string>
+    <string name="phase_badge">Phase 1 &amp; 2 Build</string>
+
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_usb">USB Link</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="action_new_inspection">New Inspection</string>
+    <string name="action_connect_device">Connect Device</string>
+    <string name="action_scan_usb">Scan USB Devices</string>
+    <string name="action_request_permission">Request USB Permission</string>
+    <string name="action_verify_claim">Verify ADB Interface Claim</string>
+    <string name="action_release_usb">Release USB</string>
+    <string name="action_adb_guidance">ADB Guidance</string>
+    <string name="action_device_overview">Device Overview</string>
+    <string name="action_diagnostic_centre">Diagnostic Centre</string>
+    <string name="action_about">About &amp; Roadmap</string>
+    <string name="action_get_started">Open Dashboard</string>
+    <string name="action_save_settings">Save Settings</string>
+    <string name="action_create_session">Create Session</string>
+
+    <string name="onboarding_title">Honest, offline USB diagnostics.</string>
+    <string name="onboarding_subtitle">Use this phone to inspect another smartphone over a physical USB data cable — no companion app, no root, no internet required.</string>
+
+    <string name="usb_empty_hint">No USB data device detected. Use a data-capable USB cable or OTG adapter, then tap Scan USB Devices.</string>
+    <string name="history_empty">No inspections saved yet. Start a new inspection session to record USB checks and technician observations.</string>
+    <string name="reports_empty">No PDF reports generated yet. PDF generation and QR verification are scheduled for Phase 7.</string>
+</resources>

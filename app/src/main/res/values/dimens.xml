@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="pp_space_xs">4dp</dimen>
+    <dimen name="pp_space_sm">8dp</dimen>
+    <dimen name="pp_space_md">12dp</dimen>
+    <dimen name="pp_space_lg">16dp</dimen>
+    <dimen name="pp_space_xl">24dp</dimen>
+    <dimen name="pp_card_radius">16dp</dimen>
+    <dimen name="pp_button_radius">12dp</dimen>
+    <dimen name="pp_badge_radius">999dp</dimen>
+    <dimen name="pp_stroke_thin">1dp</dimen>
+    <dimen name="pp_touch_target">48dp</dimen>
+</resources>

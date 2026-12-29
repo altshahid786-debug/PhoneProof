@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PhoneProof" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/pp_primary</item>
+        <item name="colorOnPrimary">@color/pp_on_primary</item>
+        <item name="colorPrimaryContainer">@color/pp_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/pp_on_primary_container</item>
+        <item name="colorSecondary">@color/pp_secondary</item>
+        <item name="colorOnSecondary">@color/pp_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/pp_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/pp_on_secondary_container</item>
+        <item name="android:colorBackground">@color/pp_bg_canvas</item>
+        <item name="colorSurface">@color/pp_bg_surface</item>
+        <item name="colorSurfaceVariant">@color/pp_bg_surface_elevated</item>
+        <item name="colorOnSurface">@color/pp_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/pp_text_secondary</item>
+        <item name="colorOutline">@color/pp_border_subtle</item>
+        <item name="colorError">@color/pp_status_fail</item>
+        <item name="android:statusBarColor">@color/pp_bg_canvas</item>
+        <item name="android:navigationBarColor">@color/pp_bg_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.PhoneProof.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/pp_bg_canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_phoneproof_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.PhoneProof</item>
+    </style>
+
+    <style name="Widget.PhoneProof.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/pp_bg_surface</item>
+        <item name="cardCornerRadius">@dimen/pp_card_radius</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/pp_border_subtle</item>
+        <item name="strokeWidth">@dimen/pp_stroke_thin</item>
+    </style>
+
+    <style name="Widget.PhoneProof.Button.Primary" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/pp_button_radius</item>
+        <item name="android:minHeight">@dimen/pp_touch_target</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="backgroundTint">@color/pp_primary</item>
+        <item name="android:textColor">@color/pp_on_primary</item>
+    </style>
+
+    <style name="Widget.PhoneProof.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">@dimen/pp_button_radius</item>
+        <item name="android:minHeight">@dimen/pp_touch_target</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">@color/pp_bg_surface_elevated</item>
+        <item name="android:textColor">@color/pp_text_primary</item>
+    </style>
+
+    <style name="Widget.PhoneProof.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/pp_button_radius</item>
+        <item name="android:minHeight">@dimen/pp_touch_target</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="strokeColor">@color/pp_border_strong</item>
+        <item name="android:textColor">@color/pp_primary</item>
+    </style>
+</resources>

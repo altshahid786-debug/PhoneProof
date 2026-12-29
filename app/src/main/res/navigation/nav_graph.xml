@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/dashboardFragment">
+
+    <fragment
+        android:id="@+id/onboardingFragment"
+        android:name="com.phoneproof.app.ui.OnboardingFragment"
+        android:label="@string/app_name">
+        <action
+            android:id="@+id/action_onboarding_to_dashboard"
+            app:destination="@id/dashboardFragment"
+            app:popUpTo="@id/onboardingFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/dashboardFragment"
+        android:name="com.phoneproof.app.ui.DashboardFragment"
+        android:label="@string/nav_dashboard" />
+
+    <fragment
+        android:id="@+id/newInspectionFragment"
+        android:name="com.phoneproof.app.ui.NewInspectionFragment"
+        android:label="@string/action_new_inspection" />
+
+    <fragment
+        android:id="@+id/usbConnectionFragment"
+        android:name="com.phoneproof.app.ui.UsbConnectionFragment"
+        android:label="@string/nav_usb" />
+
+    <fragment
+        android:id="@+id/adbGuidanceFragment"
+        android:name="com.phoneproof.app.ui.AdbGuidanceFragment"
+        android:label="@string/action_adb_guidance" />
+
+    <fragment
+        android:id="@+id/deviceOverviewFragment"
+        android:name="com.phoneproof.app.ui.DeviceOverviewFragment"
+        android:label="@string/action_device_overview" />
+
+    <fragment
+        android:id="@+id/diagnosticCentreFragment"
+        android:name="com.phoneproof.app.ui.DiagnosticCentreFragment"
+        android:label="@string/action_diagnostic_centre" />
+
+    <fragment
+        android:id="@+id/inspectionHistoryFragment"
+        android:name="com.phoneproof.app.ui.InspectionHistoryFragment"
+        android:label="@string/nav_history" />
+
+    <fragment
+        android:id="@+id/inspectionDetailFragment"
+        android:name="com.phoneproof.app.ui.InspectionDetailFragment"
+        android:label="Inspection Session" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.phoneproof.app.ui.SettingsFragment"
+        android:label="@string/nav_settings" />
+
+    <fragment
+        android:id="@+id/aboutFragment"
+        android:name="com.phoneproof.app.ui.AboutFragment"
+        android:label="@string/action_about" />
+
+</navigation>

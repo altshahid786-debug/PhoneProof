@@ -71,6 +71,12 @@ public class InspectionDetailFragment extends Fragment {
             nav.navigate(R.id.shopAntiFraudFragment, b);
         });
 
+        binding.btnPcSyncFromDetail.setOnClickListener(v -> {
+            Bundle b = new Bundle();
+            b.putString("inspectionId", inspectionId);
+            nav.navigate(R.id.pcSyncFragment, b);
+        });
+
         binding.btnMarkComplete.setOnClickListener(v -> {
             viewModel.updateInspectionStatus(inspectionId, InspectionStatus.COMPLETED,
                     "Session marked completed by technician.");

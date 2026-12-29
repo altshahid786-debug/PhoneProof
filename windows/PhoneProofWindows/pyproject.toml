@@ -1,0 +1,13 @@
+[project]
+name = "phoneproof-windows"
+version = "1.2.0"
+description = "PhoneProof Windows Desktop Diagnostic Workbench — offline USB iPhone & Android diagnostics, anti-fraud analyzers, and Android-to-PC sync bridge."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+# External CLI tools are invoked strictly as subprocesses so licensing stays cleanly decoupled.
+ios = ["pymobiledevice3>=11.0"]
+
+[project.scripts]
+phoneproof-windows = "phoneproof_win.__main__:main"

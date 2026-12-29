@@ -679,6 +679,30 @@ public class PhoneProofViewModel extends AndroidViewModel {
         );
     }
 
+    public void exportInspectionBundleJson(
+            @NonNull String inspectionId,
+            @NonNull InspectionRepository.Callback<String> onSuccess,
+            @NonNull InspectionRepository.Callback<String> onError
+    ) {
+        UsbConnectionSnapshot usbSnap = usbEngine.observeSnapshot().getValue();
+        boolean hostSupported = usbSnap != null && usbSnap.isHostSupported();
+        inspectionRepo.exportInspectionBundleJson(
+                inspectionId,
+                BuildConfig.VERSION_NAME,
+                hostSupported,
+                onSuccess,
+                onError
+        );
+    }
+
+    public void importInspectionBundleV1(
+            @NonNull String rawJson,
+            @NonNull InspectionRepository.Callback<String> onSuccess,
+            @NonNull InspectionRepository.Callback<String> onError
+    ) {
+        inspectionRepo.importInspectionBundleV1(rawJson, onSuccess, onError);
+    }
+
     public void generatePdfReport(
             @NonNull String inspectionId,
             @NonNull InspectionRepository.Callback<PdfReportGenerator.GeneratedReport> onSuccess,

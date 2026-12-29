@@ -61,7 +61,7 @@
       "type": "object",
       "required": ["platform", "osVersion", "appVersion", "usbHostSupported"],
       "properties": {
-        "platform": { "type": "string", "enum": ["ANDROID", "IOS"] },
+        "platform": { "type": "string", "enum": ["ANDROID", "IOS", "WINDOWS"] },
         "osVersion": { "type": "string" },
         "appVersion": { "type": "string" },
         "usbHostSupported": { "type": "boolean" }

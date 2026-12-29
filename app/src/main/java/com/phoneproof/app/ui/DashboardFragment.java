@@ -54,6 +54,7 @@ public class DashboardFragment extends Fragment {
         });
         binding.btnQrWebTestDash.setOnClickListener(v -> nav.navigate(R.id.qrWebTestFragment));
         binding.btnAntiFraudDash.setOnClickListener(v -> nav.navigate(R.id.shopAntiFraudFragment));
+        binding.btnPcSyncDash.setOnClickListener(v -> nav.navigate(R.id.pcSyncFragment));
         binding.btnNewInspection.setOnClickListener(v -> nav.navigate(R.id.newInspectionFragment));
         binding.btnConnectDevice.setOnClickListener(v -> nav.navigate(R.id.usbConnectionFragment));
         binding.btnDeviceOverview.setOnClickListener(v -> nav.navigate(R.id.deviceOverviewFragment));

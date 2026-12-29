@@ -10,6 +10,7 @@ public enum PhoneProofSchema {
 public enum ControllerPlatform: String, Codable, CaseIterable {
     case android = "ANDROID"
     case ios = "IOS"
+    case windows = "WINDOWS"
 }
 
 public enum TargetPlatform: String, Codable, CaseIterable, Identifiable {

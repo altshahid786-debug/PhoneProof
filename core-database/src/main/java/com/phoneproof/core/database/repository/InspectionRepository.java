@@ -430,6 +430,39 @@ public final class InspectionRepository {
         });
     }
 
+    public void exportInspectionBundleJson(
+            @NonNull String inspectionId,
+            @NonNull String appVersion,
+            boolean usbHostSupported,
+            @NonNull Callback<String> onSuccess,
+            @NonNull Callback<String> onError
+    ) {
+        executor.execute(() -> {
+            try {
+                String json = InspectionBundleExporter.buildJsonString(
+                        db, inspectionId, appVersion, usbHostSupported);
+                onSuccess.onComplete(json);
+            } catch (Exception ex) {
+                onError.onComplete(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+            }
+        });
+    }
+
+    public void importInspectionBundleV1(
+            @NonNull String rawJson,
+            @NonNull Callback<String> onSuccess,
+            @NonNull Callback<String> onError
+    ) {
+        executor.execute(() -> {
+            try {
+                String id = com.phoneproof.core.database.export.InspectionBundleImporter.importJson(db, rawJson);
+                onSuccess.onComplete(id);
+            } catch (Exception ex) {
+                onError.onComplete(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+            }
+        });
+    }
+
     private static String emptyToNull(String value) {
         if (value == null) {
             return null;

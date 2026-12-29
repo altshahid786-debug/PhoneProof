@@ -110,6 +110,14 @@
             android:layout_marginTop="@dimen/pp_space_sm"
             android:text="@string/action_anti_fraud" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPcSyncFromDetail"
+            style="@style/Widget.PhoneProof.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:text="@string/action_pc_sync" />
+
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.PhoneProof.Card"
             android:layout_width="match_parent"

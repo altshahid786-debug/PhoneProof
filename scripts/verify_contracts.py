@@ -106,6 +106,17 @@ def check_catalog_parity(errors: list[str]) -> int:
                     f"Test[{i}] mismatch between Java and JSON:\n  Java: {javat}\n  JSON: {jt}"
                 )
 
+    # Windows Python catalog parity check
+    win_models_path = ROOT / "windows/PhoneProofWindows/phoneproof_win/models.py"
+    if win_models_path.exists():
+        win_src = win_models_path.read_text(encoding="utf-8")
+        win_ids = re.findall(r'"id":\s*"([^"]+)"', win_src)
+        json_ids = [t["id"] for t in json_tests]
+        if win_ids != json_ids:
+            errors.append(
+                f"Windows TEST_CATALOG IDs mismatch: win={len(win_ids)} vs json={len(json_ids)}"
+            )
+
     return len(json_tests)
 
 

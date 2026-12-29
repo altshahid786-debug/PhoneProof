@@ -85,4 +85,9 @@
         android:name="com.phoneproof.app.ui.ShopAntiFraudFragment"
         android:label="@string/action_anti_fraud" />
 
+    <fragment
+        android:id="@+id/pcSyncFragment"
+        android:name="com.phoneproof.app.ui.PcSyncFragment"
+        android:label="@string/action_pc_sync" />
+
 </navigation>

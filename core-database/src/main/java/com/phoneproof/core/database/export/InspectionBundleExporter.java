@@ -67,8 +67,8 @@ public final class InspectionBundleExporter {
     private InspectionBundleExporter() {
     }
 
-    public static ExportResult exportToFile(
-            @NonNull Context context,
+    @NonNull
+    public static String buildJsonString(
             @NonNull PhoneProofDatabase db,
             @NonNull String inspectionId,
             @NonNull String appVersion,
@@ -82,7 +82,18 @@ public final class InspectionBundleExporter {
         List<TestResultEntity> results = db.testResultDao().getForInspectionSync(inspectionId);
         List<AttachmentEntity> attachments = db.attachmentDao().getForInspectionSync(inspectionId);
         List<AuditEventEntity> audits = db.auditEventDao().getForInspectionSync(inspectionId);
+        return buildJsonObject(session, device, results, attachments, audits, appVersion, usbHostSupported).toString(2);
+    }
 
+    private static JSONObject buildJsonObject(
+            InspectionEntity session,
+            DeviceEntity device,
+            List<TestResultEntity> results,
+            List<AttachmentEntity> attachments,
+            List<AuditEventEntity> audits,
+            String appVersion,
+            boolean usbHostSupported
+    ) throws JSONException {
         long now = System.currentTimeMillis();
         boolean adbAuthorized = hasAdbResult(results);
         boolean usbDescriptorSeen = device != null;
@@ -185,8 +196,27 @@ public final class InspectionBundleExporter {
         root.put("auditEvents", auditArr);
 
         root.put("report", JSONObject.NULL);
+        return root;
+    }
 
-        String formattedJson = root.toString(2);
+    public static ExportResult exportToFile(
+            @NonNull Context context,
+            @NonNull PhoneProofDatabase db,
+            @NonNull String inspectionId,
+            @NonNull String appVersion,
+            boolean usbHostSupported
+    ) throws IOException, JSONException {
+        InspectionEntity session = db.inspectionDao().getByIdSync(inspectionId);
+        if (session == null) {
+            throw new IOException("Inspection session not found: " + inspectionId);
+        }
+        DeviceEntity device = session.deviceId != null ? db.deviceDao().getByIdSync(session.deviceId) : null;
+        List<TestResultEntity> results = db.testResultDao().getForInspectionSync(inspectionId);
+        List<AttachmentEntity> attachments = db.attachmentDao().getForInspectionSync(inspectionId);
+        List<AuditEventEntity> audits = db.auditEventDao().getForInspectionSync(inspectionId);
+
+        long now = System.currentTimeMillis();
+        String formattedJson = buildJsonObject(session, device, results, attachments, audits, appVersion, usbHostSupported).toString(2);
         byte[] bytes = formattedJson.getBytes(StandardCharsets.UTF_8);
         String sha256 = sha256Hex(bytes);
 

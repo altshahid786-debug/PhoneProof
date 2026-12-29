@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pa_bg">#0B0F17</color>
+    <color name="pa_surface">#121826</color>
+    <color name="pa_surface_elevated">#192234</color>
+    <color name="pa_border">#25324A</color>
+    <color name="pa_primary">#2DD4BF</color>
+    <color name="pa_on_primary">#042F2E</color>
+    <color name="pa_text">#F1F5F9</color>
+    <color name="pa_text_sec">#A3B1C6</color>
+    <color name="pa_text_muted">#74849C</color>
+    <color name="pa_pass">#22C55E</color>
+    <color name="pa_warn">#F59E0B</color>
+    <color name="pa_fail">#EF4444</color>
+</resources>

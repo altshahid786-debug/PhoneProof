@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.phoneproof.agent'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.phoneproof.agent'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0-agent'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':core-model')
+
+    implementation libs.appcompat
+    implementation libs.material
+    implementation libs.constraintlayout
+    implementation libs.recyclerview
+    implementation libs.core
+    implementation libs.activity
+    implementation libs.fragment
+    implementation libs.lifecycle.viewmodel
+    implementation libs.lifecycle.livedata
+
+    testImplementation libs.junit
+}

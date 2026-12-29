@@ -50,6 +50,8 @@ public final class LocalWebDiagnosticServer {
         private final int touchCoveragePct;
         private final int maxTouchPointsSeen;
         private final Map<String, String> testStatuses;
+        private final Map<String, String> actualValues;
+        private final boolean agentMode;
         private final long receivedAtMs;
 
         public WebSubmission(
@@ -59,6 +61,8 @@ public final class LocalWebDiagnosticServer {
                 int touchCoveragePct,
                 int maxTouchPointsSeen,
                 Map<String, String> testStatuses,
+                Map<String, String> actualValues,
+                boolean agentMode,
                 long receivedAtMs
         ) {
             this.deviceLabel = deviceLabel;
@@ -67,6 +71,8 @@ public final class LocalWebDiagnosticServer {
             this.touchCoveragePct = touchCoveragePct;
             this.maxTouchPointsSeen = maxTouchPointsSeen;
             this.testStatuses = Collections.unmodifiableMap(new HashMap<>(testStatuses));
+            this.actualValues = Collections.unmodifiableMap(new HashMap<>(actualValues));
+            this.agentMode = agentMode;
             this.receivedAtMs = receivedAtMs;
         }
 
@@ -92,6 +98,14 @@ public final class LocalWebDiagnosticServer {
 
         public Map<String, String> getTestStatuses() {
             return testStatuses;
+        }
+
+        public Map<String, String> getActualValues() {
+            return actualValues;
+        }
+
+        public boolean isAgentMode() {
+            return agentMode;
         }
 
         public long getReceivedAtMs() {
@@ -289,25 +303,31 @@ public final class LocalWebDiagnosticServer {
 
     private static WebSubmission parseSubmission(String jsonStr) throws JSONException {
         JSONObject root = new JSONObject(jsonStr);
+        boolean agentMode = root.optBoolean("agentMode", false);
         String label = root.optString("deviceLabel", "").trim();
         String notes = root.optString("notes", "").trim();
         int touchPct = root.optInt("touchCoveragePct", 0);
         int maxTouch = root.optInt("maxTouchPointsSeen", 0);
 
         StringBuilder summary = new StringBuilder();
-        JSONObject info = root.optJSONObject("info");
-        if (info != null) {
-            summary.append("Display: ").append(info.optInt("physW", 0))
-                    .append("×").append(info.optInt("physH", 0))
-                    .append(" px (DPR ").append(info.optDouble("dpr", 1.0)).append(")\n");
-            summary.append("CPU Cores: ").append(info.optInt("cpuCores", 0)).append('\n');
-            if (!info.isNull("deviceMemoryGB")) {
-                summary.append("RAM (approx): ").append(info.opt("deviceMemoryGB")).append(" GB\n");
+        String fullSummary = root.optString("fullSummary", "").trim();
+        if (!fullSummary.isEmpty()) {
+            summary.append(fullSummary);
+        } else {
+            JSONObject info = root.optJSONObject("info");
+            if (info != null) {
+                summary.append("Display: ").append(info.optInt("physW", 0))
+                        .append("×").append(info.optInt("physH", 0))
+                        .append(" px (DPR ").append(info.optDouble("dpr", 1.0)).append(")\n");
+                summary.append("CPU Cores: ").append(info.optInt("cpuCores", 0)).append('\n');
+                if (!info.isNull("deviceMemoryGB")) {
+                    summary.append("RAM (approx): ").append(info.opt("deviceMemoryGB")).append(" GB\n");
+                }
+                summary.append("Touch Grid: ").append(touchPct).append("% • Max fingers: ")
+                        .append(maxTouch).append('\n');
+                summary.append("Battery (browser): ").append(info.optString("batteryText", "Unavailable")).append('\n');
+                summary.append("UA: ").append(info.optString("ua", ""));
             }
-            summary.append("Touch Grid: ").append(touchPct).append("% • Max fingers: ")
-                    .append(maxTouch).append('\n');
-            summary.append("Battery (browser): ").append(info.optString("batteryText", "Unavailable")).append('\n');
-            summary.append("UA: ").append(info.optString("ua", ""));
         }
 
         Map<String, String> statuses = new HashMap<>();
@@ -324,8 +344,21 @@ public final class LocalWebDiagnosticServer {
             }
         }
 
+        Map<String, String> actualValues = new HashMap<>();
+        JSONObject actualObj = root.optJSONObject("actualValues");
+        if (actualObj != null) {
+            Iterator<String> keys = actualObj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                String v = actualObj.optString(k, "").trim();
+                if (!v.isEmpty()) {
+                    actualValues.put(k, v);
+                }
+            }
+        }
+
         return new WebSubmission(label, summary.toString().trim(), notes,
-                touchPct, maxTouch, statuses, System.currentTimeMillis());
+                touchPct, maxTouch, statuses, actualValues, agentMode, System.currentTimeMillis());
     }
 
     private static void writeResponse(

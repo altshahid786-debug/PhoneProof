@@ -117,7 +117,9 @@ public class QrWebTestFragment extends Fragment {
             return;
         }
         binding.cardQrResults.setVisibility(View.VISIBLE);
-        binding.tvQrStatus.setText("Results received from target browser!");
+        binding.tvQrStatus.setText(submission.isAgentMode()
+                ? "Native PhoneProof Agent results received (no Developer Mode)!"
+                : "Results received from target browser!");
 
         StringBuilder sb = new StringBuilder();
         if (!submission.getDeviceLabel().isEmpty()) {
@@ -128,7 +130,12 @@ public class QrWebTestFragment extends Fragment {
         }
         sb.append("Recorded Checks (").append(submission.getTestStatuses().size()).append("):\n");
         for (Map.Entry<String, String> entry : submission.getTestStatuses().entrySet()) {
-            sb.append("• ").append(entry.getKey()).append(" = ").append(entry.getValue()).append('\n');
+            String act = submission.getActualValues().get(entry.getKey());
+            sb.append("• ").append(entry.getKey()).append(" = ").append(entry.getValue());
+            if (act != null && !act.isEmpty()) {
+                sb.append(" (").append(act).append(')');
+            }
+            sb.append('\n');
         }
         if (!submission.getNotes().isEmpty()) {
             sb.append("\nNotes: ").append(submission.getNotes());
@@ -142,13 +149,20 @@ public class QrWebTestFragment extends Fragment {
         }
         String activeId = viewModel.getActiveInspectionIdValue();
         if (activeId == null || activeId.isEmpty()) {
-            Snackbar.make(anchor, "Create an inspection session first to save QR test results.",
+            Snackbar.make(anchor, "Create an inspection session first to save results.",
                     Snackbar.LENGTH_LONG)
                     .setAction("New", v -> Navigation.findNavController(anchor).navigate(R.id.newInspectionFragment))
                     .show();
             return;
         }
         int saved = 0;
+        String defaultNote = latestSubmission.isAgentMode()
+                ? "Collected via PhoneProof Agent APK (zero Developer Mode)."
+                : "Collected via target browser QR self-test (zero Developer Mode).";
+        String combinedNotes = latestSubmission.getNotes().isEmpty()
+                ? defaultNote
+                : latestSubmission.getNotes() + " | " + defaultNote;
+
         for (Map.Entry<String, String> entry : latestSubmission.getTestStatuses().entrySet()) {
             TestStatus status;
             try {
@@ -156,21 +170,24 @@ public class QrWebTestFragment extends Fragment {
             } catch (IllegalArgumentException ignored) {
                 continue;
             }
-            String actual = "tch_zones".equals(entry.getKey())
-                    ? "Touch coverage " + latestSubmission.getTouchCoveragePct()
-                            + "% (max " + latestSubmission.getMaxTouchPointsSeen() + " fingers)"
-                    : "Target browser self-test (no Developer Mode)";
+            String actual = latestSubmission.getActualValues().get(entry.getKey());
+            if (actual == null || actual.isEmpty()) {
+                actual = "tch_zones".equals(entry.getKey())
+                        ? "Touch coverage " + latestSubmission.getTouchCoveragePct()
+                                + "% (max " + latestSubmission.getMaxTouchPointsSeen() + " fingers)"
+                        : (latestSubmission.isAgentMode() ? "PhoneProof Agent native check" : "Target browser self-test");
+            }
             viewModel.recordTestResult(
                     activeId,
                     entry.getKey(),
                     status,
                     TestMethod.GUIDED_MANUAL,
                     actual,
-                    latestSubmission.getNotes()
+                    combinedNotes
             );
             saved++;
         }
-        Snackbar.make(anchor, "Saved " + saved + " target browser result(s) to session.",
+        Snackbar.make(anchor, "Saved " + saved + " result(s) to session.",
                 Snackbar.LENGTH_SHORT).show();
     }
 

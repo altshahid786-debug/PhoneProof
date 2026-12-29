@@ -136,7 +136,7 @@
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="3dp"
                 android:padding="@dimen/pp_space_lg"
-                android:text="Honest Browser Limits (Plain Local HTTP):\n• Works live on target phone: Display 8-pattern test, 5×8 Touch dead-zone &amp; multi-touch grid, Speaker L/R/Stereo tones, Vibration (Android), resolution, CPU cores.\n• Blocked by browser HTTP security (manual confirm): Camera, Microphone, exact battery health %, voltage, temperature, cycle count, NFC, and biometrics.\n• Token-protected &amp; offline only: closes automatically when you leave this screen."
+                android:text="Two Zero-Developer-Mode Options (UPI Safe):\n• Browser QR (Zero Install): Display 8-pattern test, 5×8 Touch &amp; multi-touch grid, Speaker L/R/Stereo tones, Vibration, resolution, CPU cores.\n• Optional PhoneProof Agent APK: Paste the URL above into PhoneProof Agent for native battery voltage, temperature, OS health, cycle count (API 34+), exact RAM/storage, sensors, camera MP, NFC, biometrics, and live RAM-only mic check — then uninstall in 1 tap.\n• Token-protected &amp; offline only: closes automatically when you leave this screen."
                 android:textColor="@color/pp_text_muted"
                 android:textSize="12sp" />
         </com.google.android.material.card.MaterialCardView>

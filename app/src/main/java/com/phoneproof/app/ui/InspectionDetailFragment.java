@@ -71,6 +71,56 @@ public class InspectionDetailFragment extends Fragment {
             Snackbar.make(v, "Inspection session marked Completed.", Snackbar.LENGTH_SHORT).show();
         });
 
+        binding.btnGeneratePdf.setOnClickListener(v -> {
+            binding.btnGeneratePdf.setEnabled(false);
+            viewModel.generatePdfReport(
+                    inspectionId,
+                    report -> requireActivity().runOnUiThread(() -> {
+                        if (!isAdded() || binding == null) {
+                            return;
+                        }
+                        binding.btnGeneratePdf.setEnabled(true);
+                        new MaterialAlertDialogBuilder(requireContext())
+                                .setTitle("Signed PDF Report Generated")
+                                .setMessage("Verify ID: " + report.getEntity().verificationId
+                                        + "\nFile: " + report.getPdfFile().getAbsolutePath()
+                                        + "\nFile SHA-256: " + report.getEntity().sha256Hash
+                                        + "\nKeystore Signed: " + (report.getEntity().signedLocally ? "YES (ECDSA P-256)" : "NO")
+                                        + "\nSigner FP: " + report.getSignatureFingerprint()
+                                        + "\nQR Payload: " + report.getVerificationPayload())
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }),
+                    error -> requireActivity().runOnUiThread(() -> {
+                        if (!isAdded() || binding == null) {
+                            return;
+                        }
+                        binding.btnGeneratePdf.setEnabled(true);
+                        Snackbar.make(requireView(), "PDF failed: " + error, Snackbar.LENGTH_LONG).show();
+                    })
+            );
+        });
+
+        binding.btnResumeSession.setOnClickListener(v -> {
+            viewModel.updateInspectionStatus(inspectionId, InspectionStatus.IN_PROGRESS,
+                    "Session resumed by technician.");
+            Snackbar.make(v, "Session resumed.", Snackbar.LENGTH_SHORT).show();
+        });
+
+        binding.btnDeleteSession.setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("Delete Inspection Session?")
+                        .setMessage("This permanently removes the session, linked test results, and report records from local storage.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Delete", (d, w) ->
+                                viewModel.deleteInspection(inspectionId, ignored ->
+                                        requireActivity().runOnUiThread(() -> {
+                                            if (isAdded()) {
+                                                nav.navigateUp();
+                                            }
+                                        })))
+                        .show());
+
         binding.btnExportJsonV1.setOnClickListener(v -> {
             binding.btnExportJsonV1.setEnabled(false);
             viewModel.exportInspectionBundleV1(

@@ -27,14 +27,64 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDiagProgress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Automated ADB checks remain UNAVAILABLE until Phase 3. Guided manual checks can be recorded now and saved incrementally."
-                android:textColor="@color/pp_text_secondary"
-                android:textSize="11sp" />
+                android:textColor="@color/pp_primary"
+                android:textSize="12sp" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/pbDiagProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:max="29"
+                android:progress="0"
+                app:indicatorColor="@color/pp_primary"
+                app:trackColor="@color/pp_bg_surface_elevated" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/pp_space_sm"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenDisplayRef"
+                    style="@style/Widget.PhoneProof.Button.Tonal"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Display Ref" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenAudioRef"
+                    style="@style/Widget.PhoneProof.Button.Tonal"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="Audio Ref" />
+            </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <HorizontalScrollView
+        android:id="@+id/scrollCategories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/pp_space_sm"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgCategories"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleSelection="true" />
+    </HorizontalScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCreateSessionFromDiag"
@@ -49,7 +99,7 @@
         android:id="@+id/rvDiagnostics"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="@dimen/pp_space_md"
+        android:layout_marginTop="@dimen/pp_space_sm"
         android:layout_weight="1" />
 
 </LinearLayout>

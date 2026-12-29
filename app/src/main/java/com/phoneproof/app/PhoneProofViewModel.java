@@ -13,6 +13,7 @@ import com.phoneproof.core.adb.AdbHostController;
 import com.phoneproof.core.adb.model.AdbDiagnosticSnapshot;
 import com.phoneproof.core.adb.parser.BatteryHealthReport;
 import com.phoneproof.core.adb.parser.ConnectivityAndSensorParser;
+import com.phoneproof.core.database.PhoneProofDatabase;
 import com.phoneproof.core.database.entity.AuditEventEntity;
 import com.phoneproof.core.database.entity.DeviceEntity;
 import com.phoneproof.core.database.entity.DiagnosticTestEntity;
@@ -26,6 +27,7 @@ import com.phoneproof.core.database.repository.SettingsRepository;
 import com.phoneproof.core.model.InspectionStatus;
 import com.phoneproof.core.model.TestMethod;
 import com.phoneproof.core.model.TestStatus;
+import com.phoneproof.core.reporting.PdfReportGenerator;
 import com.phoneproof.core.usb.UsbConnectionEngine;
 import com.phoneproof.core.usb.UsbConnectionSnapshot;
 import com.phoneproof.core.usb.UsbDeviceReport;
@@ -338,6 +340,34 @@ public class PhoneProofViewModel extends AndroidViewModel {
                 onSuccess,
                 onError
         );
+    }
+
+    public void generatePdfReport(
+            @NonNull String inspectionId,
+            @NonNull InspectionRepository.Callback<PdfReportGenerator.GeneratedReport> onSuccess,
+            @NonNull InspectionRepository.Callback<String> onError
+    ) {
+        AdbDiagnosticSnapshot latestSnap = adbController.observeLatestSnapshot().getValue();
+        String batteryLine = (latestSnap != null && latestSnap.getBatteryHealth() != null)
+                ? latestSnap.getBatteryHealth().toCompactSummary()
+                : null;
+        PhoneProofDatabase db = ((PhoneProofApp) getApplication()).getAppContainer().getDatabase();
+        PhoneProofDatabase.getIoExecutor().execute(() -> {
+            try {
+                PdfReportGenerator.GeneratedReport report = PdfReportGenerator.generateAndSave(
+                        getApplication(), db, inspectionId, batteryLine);
+                onSuccess.onComplete(report);
+            } catch (Exception ex) {
+                onError.onComplete(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+            }
+        });
+    }
+
+    public void deleteInspection(@NonNull String inspectionId, @NonNull InspectionRepository.Callback<Void> onDeleted) {
+        if (inspectionId.equals(activeInspectionId.getValue())) {
+            setActiveInspectionId(null);
+        }
+        inspectionRepo.deleteInspection(inspectionId, onDeleted);
     }
 
     public void recordTestResult(

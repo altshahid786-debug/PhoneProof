@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">PhoneProof</string>
     <string name="app_tagline">USB Smartphone Diagnostic Controller</string>
-    <string name="phase_badge">Phase 4 Build</string>
+    <string name="phase_badge">Phase 7 Build</string>
 
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_usb">USB Link</string>
@@ -28,5 +28,5 @@
 
     <string name="usb_empty_hint">No USB data device detected. Use a data-capable USB cable or OTG adapter, then tap Scan USB Devices.</string>
     <string name="history_empty">No inspections saved yet. Start a new inspection session to record USB checks and technician observations.</string>
-    <string name="reports_empty">No PDF reports generated yet. PDF generation and QR verification are scheduled for Phase 7.</string>
+    <string name="reports_empty">No PDF reports generated yet. Open any inspection session and tap Generate Signed PDF Report.</string>
 </resources>

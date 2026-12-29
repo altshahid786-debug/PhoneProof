@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/pp_bg_canvas"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/pp_space_lg">
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Controller Audio Reference Tone"
+                    android:textColor="@color/pp_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="Plays safe sine-wave reference tones on THIS controller phone so you can compare frequency balance or check a reference ear. PhoneProof never claims direct programmatic access to the inspected phone's speakers or microphones."
+                    android:textColor="@color/pp_status_warning"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvToneState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_lg"
+            android:text="Status: Stopped"
+            android:textColor="@color/pp_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgChannel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md"
+            app:selectionRequired="true"
+            app:singleSelection="true"
+            xmlns:app="http://schemas.android.com/apk/res-auto">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipBoth"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Stereo (L+R)" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipLeft"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Left Only" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipRight"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Right Only" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTone250"
+            style="@style/Widget.PhoneProof.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md"
+            android:text="Play 250 Hz (Low / Bass Reference)" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTone1000"
+            style="@style/Widget.PhoneProof.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:text="Play 1000 Hz (Mid Reference)" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTone4000"
+            style="@style/Widget.PhoneProof.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:text="Play 4000 Hz (Treble Reference)" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStopTone"
+            style="@style/Widget.PhoneProof.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md"
+            android:text="Stop Tone" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_xl">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="5dp"
+                android:padding="@dimen/pp_space_lg"
+                android:text="Target Device Audio Checklist:\n1. Play a built-in ringtone on the inspected phone at 50% and 100% volume.\n2. Listen for crackling, rattling, or blocked mesh.\n3. Place a short test recording using the target phone's Voice Recorder and play it back.\n4. Record the honest PASS/WARNING/FAIL result in Diagnostic Centre."
+                android:textColor="@color/pp_text_secondary"
+                android:textSize="12sp" />
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+</ScrollView>

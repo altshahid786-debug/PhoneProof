@@ -373,6 +373,44 @@ public final class InspectionRepository {
         )));
     }
 
+    public void pauseSessionIfActiveOnDisconnect(@NonNull String inspectionId) {
+        executor.execute(() -> {
+            InspectionEntity current = db.inspectionDao().getByIdSync(inspectionId);
+            if (current == null || current.status.isTerminal()
+                    || current.status == InspectionStatus.PAUSED_DISCONNECTED) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            db.inspectionDao().updateStatus(
+                    inspectionId,
+                    InspectionStatus.PAUSED_DISCONNECTED,
+                    "USB disconnected — saved test results preserved. Reconnect or resume manually.",
+                    now
+            );
+            db.auditEventDao().insert(new AuditEventEntity(
+                    UuidGenerator.newId(),
+                    inspectionId,
+                    "SESSION_PAUSED_DISCONNECT",
+                    "Auto-paused active session on USB disconnect; prior results retained.",
+                    now
+            ));
+        });
+    }
+
+    public void deleteInspection(@NonNull String inspectionId, @NonNull Callback<Void> onDeleted) {
+        executor.execute(() -> {
+            db.inspectionDao().deleteById(inspectionId);
+            db.auditEventDao().insert(new AuditEventEntity(
+                    UuidGenerator.newId(),
+                    null,
+                    "SESSION_DELETED",
+                    "Deleted inspection session " + (inspectionId.length() >= 8 ? inspectionId.substring(0, 8) : inspectionId) + ".",
+                    System.currentTimeMillis()
+            ));
+            onDeleted.onComplete(null);
+        });
+    }
+
     public void exportInspectionBundleV1(
             @NonNull Context context,
             @NonNull String inspectionId,

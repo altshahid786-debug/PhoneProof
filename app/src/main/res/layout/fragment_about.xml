@@ -75,7 +75,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:lineSpacingExtra="5dp"
-                    android:text="✅ Phase 1: Project foundation, Java 17 multi-module architecture, Material 3 dark theme, Room DB (10 entities/DAOs)\n✅ Phase 2: USB Host capability check, descriptor classifier, safe API 34+ permissions, interface claim verification\n✅ Phase 3 (code complete, HW QA pending): :core-adb USB-bulk transport, AndroidKeyStore-wrapped RSA-2048 auth, strict read-only allowlist, Battery Health &amp; device info parsers\n✅ Phase 4 (code complete, HW QA pending): Sensor inventory, privacy-safe Wi-Fi/BT state parsers &amp; v1.0.0 JSON InspectionBundle export\n⏳ Phase 5: Guided interactive test screens (display/touch/audio/camera)\n⏳ Phase 6: Interrupted-session recovery polish\n⏳ Phase 7: PDF report engine, QR code &amp; Android Keystore signing\n⏳ Phase 8: Cross-OEM physical device QA &amp; iOS Swift/SwiftUI client"
+                    android:text="✅ Phase 1: Project foundation, Java 17 multi-module architecture, Material 3 dark theme, Room DB (10 entities/DAOs)\n✅ Phase 2: USB Host capability check, descriptor classifier, safe API 34+ permissions, interface claim verification\n✅ Phase 3 (code complete, HW QA pending): :core-adb USB-bulk transport, AndroidKeyStore-wrapped RSA-2048 auth, strict read-only allowlist, Battery Health &amp; device info parsers\n✅ Phase 4 (code complete, HW QA pending): Sensor inventory, privacy-safe Wi-Fi/BT state parsers &amp; v1.0.0 JSON InspectionBundle export\n✅ Phase 5: Guided Diagnostic Centre with 10-category filter chips, progress bar, Display Reference patterns &amp; Audio Reference tone generator\n✅ Phase 6: Auto-pause on mid-session USB disconnect, Resume &amp; safe session delete\n✅ Phase 7: Multi-page A4 PDF report engine, ZXing QR verification code &amp; AndroidKeyStore ECDSA P-256 signing\n⏳ Phase 8: Cross-OEM physical device QA &amp; future iOS Swift/SwiftUI client"
                     android:textColor="@color/pp_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -107,7 +107,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:lineSpacingExtra="4dp"
-                    android:text="• AndroidX AppCompat, Core, SplashScreen, Activity, Fragment, ConstraintLayout, RecyclerView, Lifecycle, Navigation, Room 2.6.1 — Apache-2.0\n• Material Components for Android 1.12.0 — Apache-2.0\n• JUnit 4.13.2 (test only) — EPL-1.0\n• Evaluated &amp; deferred: libadb-android (dual GPL-3.0/Apache-2.0 with unaudited note &amp; LGPL-3.0 transitive dep) — Phase 3 plans a clean first-party USB bulk ADB transport."
+                    android:text="• AndroidX AppCompat, Core, SplashScreen, Activity, Fragment, ConstraintLayout, RecyclerView, Lifecycle, Navigation, Room 2.6.1 — Apache-2.0\n• Material Components for Android 1.12.0 — Apache-2.0\n• ZXing Core 3.5.3 (QR matrix generation, zero transitive deps) — Apache-2.0\n• JUnit 4.13.2 (test only) — EPL-1.0\n• Evaluated &amp; rejected: libadb-android (dual GPL-3.0/Apache-2.0 with unaudited note &amp; LGPL-3.0 transitive dep) — PhoneProof uses a first-party USB-bulk ADB module."
                     android:textColor="@color/pp_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>

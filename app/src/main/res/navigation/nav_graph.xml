@@ -65,4 +65,14 @@
         android:name="com.phoneproof.app.ui.AboutFragment"
         android:label="@string/action_about" />
 
+    <fragment
+        android:id="@+id/displayReferenceFragment"
+        android:name="com.phoneproof.app.ui.DisplayReferenceFragment"
+        android:label="Display Reference" />
+
+    <fragment
+        android:id="@+id/audioReferenceFragment"
+        android:name="com.phoneproof.app.ui.AudioReferenceFragment"
+        android:label="Audio Reference" />
+
 </navigation>

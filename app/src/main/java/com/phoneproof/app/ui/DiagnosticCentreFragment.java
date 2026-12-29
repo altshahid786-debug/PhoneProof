@@ -9,9 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.phoneproof.app.PhoneProofViewModel;
 import com.phoneproof.app.R;
@@ -19,8 +21,12 @@ import com.phoneproof.app.databinding.DialogRecordTestBinding;
 import com.phoneproof.app.databinding.FragmentDiagnosticCentreBinding;
 import com.phoneproof.app.ui.adapter.DiagnosticItemAdapter;
 import com.phoneproof.core.database.entity.TestResultEntity;
+import com.phoneproof.core.model.TestCategory;
 import com.phoneproof.core.model.TestMethod;
 import com.phoneproof.core.model.TestStatus;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class DiagnosticCentreFragment extends Fragment {
     private FragmentDiagnosticCentreBinding binding;
@@ -28,6 +34,9 @@ public class DiagnosticCentreFragment extends Fragment {
     private DiagnosticItemAdapter adapter;
     @Nullable
     private String sessionId;
+    @Nullable
+    private TestCategory selectedCategory = null;
+    private List<TestResultEntity> allResults = new ArrayList<>();
 
     @Nullable
     @Override
@@ -41,6 +50,13 @@ public class DiagnosticCentreFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(PhoneProofViewModel.class);
+        NavController nav = Navigation.findNavController(view);
+
+        binding.btnOpenDisplayRef.setOnClickListener(v -> nav.navigate(R.id.displayReferenceFragment));
+        binding.btnOpenAudioRef.setOnClickListener(v -> nav.navigate(R.id.audioReferenceFragment));
+        binding.btnCreateSessionFromDiag.setOnClickListener(v -> nav.navigate(R.id.newInspectionFragment));
+
+        setupCategoryChips();
 
         Bundle args = getArguments();
         sessionId = (args != null && args.containsKey("inspectionId"))
@@ -51,22 +67,94 @@ public class DiagnosticCentreFragment extends Fragment {
         binding.rvDiagnostics.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvDiagnostics.setAdapter(adapter);
 
-        binding.btnCreateSessionFromDiag.setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.newInspectionFragment));
-
         if (sessionId == null || sessionId.isEmpty()) {
-            binding.tvActiveSessionBanner.setText("No active inspection session selected. Create a session to record test results.");
+            binding.tvActiveSessionBanner.setText("No active inspection session selected. You can still use Display/Audio Reference tools above.");
+            binding.tvDiagProgress.setText("Create a session to persist test results.");
+            binding.pbDiagProgress.setProgress(0);
             binding.btnCreateSessionFromDiag.setVisibility(View.VISIBLE);
+            binding.scrollCategories.setVisibility(View.GONE);
             binding.rvDiagnostics.setVisibility(View.GONE);
             return;
         }
 
         viewModel.setActiveInspectionId(sessionId);
-        binding.tvActiveSessionBanner.setText("Recording into session: " + sessionId.substring(0, Math.min(8, sessionId.length())));
+        binding.tvActiveSessionBanner.setText("Session " + sessionId.substring(0, Math.min(8, sessionId.length()))
+                + " • Tap any item to log honest result");
         binding.btnCreateSessionFromDiag.setVisibility(View.GONE);
+        binding.scrollCategories.setVisibility(View.VISIBLE);
         binding.rvDiagnostics.setVisibility(View.VISIBLE);
 
-        viewModel.observeResultsForInspection(sessionId).observe(getViewLifecycleOwner(), adapter::submitList);
+        viewModel.observeResultsForInspection(sessionId).observe(getViewLifecycleOwner(), results -> {
+            allResults = results == null ? new ArrayList<>() : results;
+            updateProgressAndList();
+        });
+    }
+
+    private void setupCategoryChips() {
+        binding.cgCategories.removeAllViews();
+        Chip allChip = createChip("All", null);
+        allChip.setChecked(true);
+        binding.cgCategories.addView(allChip);
+
+        for (TestCategory category : TestCategory.values()) {
+            binding.cgCategories.addView(createChip(category.getDisplayName(), category));
+        }
+
+        binding.cgCategories.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) {
+                selectedCategory = null;
+            } else {
+                View chip = group.findViewById(checkedIds.get(0));
+                Object tag = chip != null ? chip.getTag() : null;
+                selectedCategory = tag instanceof TestCategory ? (TestCategory) tag : null;
+            }
+            updateProgressAndList();
+        });
+    }
+
+    private Chip createChip(String label, @Nullable TestCategory category) {
+        Chip chip = new Chip(requireContext());
+        chip.setId(View.generateViewId());
+        chip.setText(label);
+        chip.setCheckable(true);
+        chip.setTag(category);
+        return chip;
+    }
+
+    private void updateProgressAndList() {
+        if (binding == null) {
+            return;
+        }
+        int total = allResults.size();
+        int pass = 0, warn = 0, fail = 0, unavail = 0;
+        List<TestResultEntity> filtered = new ArrayList<>();
+        for (TestResultEntity r : allResults) {
+            switch (r.status) {
+                case PASS:
+                    pass++;
+                    break;
+                case WARNING:
+                    warn++;
+                    break;
+                case FAIL:
+                    fail++;
+                    break;
+                case UNAVAILABLE:
+                    unavail++;
+                    break;
+                default:
+                    break;
+            }
+            if (selectedCategory == null || r.category == selectedCategory) {
+                filtered.add(r);
+            }
+        }
+        int recorded = pass + warn + fail;
+        binding.pbDiagProgress.setMax(Math.max(1, total));
+        binding.pbDiagProgress.setProgress(recorded + unavail);
+        binding.tvDiagProgress.setText(recorded + "/" + total + " evaluated  •  Pass " + pass
+                + " • Warn " + warn + " • Fail " + fail + " • Unavail " + unavail);
+        adapter.submitList(filtered);
     }
 
     private void openRecordDialog(TestResultEntity item) {

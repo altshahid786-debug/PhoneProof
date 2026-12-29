@@ -78,13 +78,22 @@ public class DashboardFragment extends Fragment {
             binding.rvRecentInspections.setVisibility(empty ? View.GONE : View.VISIBLE);
         });
 
-        viewModel.observeTotalReports().observe(getViewLifecycleOwner(), count -> {
-            int total = count == null ? 0 : count;
-            if (total == 0) {
+        viewModel.observeRecentReports().observe(getViewLifecycleOwner(), reports -> {
+            if (reports == null || reports.isEmpty()) {
                 binding.tvReportsSummary.setText(getString(R.string.reports_empty));
-            } else {
-                binding.tvReportsSummary.setText(total + " report(s) stored locally.");
+                return;
             }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < reports.size(); i++) {
+                com.phoneproof.core.database.entity.ReportEntity r = reports.get(i);
+                if (i > 0) {
+                    sb.append("\n");
+                }
+                sb.append("• ").append(r.verificationId)
+                        .append(r.signedLocally ? " [Signed]" : " [Hashed]")
+                        .append(" — ").append(StatusStyleHelper.formatTimestamp(r.createdAtMs));
+            }
+            binding.tvReportsSummary.setText(sb.toString());
         });
     }
 

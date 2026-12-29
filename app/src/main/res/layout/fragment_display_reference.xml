@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <com.phoneproof.app.ui.view.ReferencePatternView
+        android:id="@+id/patternView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:contentDescription="Tap to cycle visual reference pattern"
+        android:focusable="true" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="#CC0B0F17"
+        android:orientation="vertical"
+        android:padding="@dimen/pp_space_md">
+
+        <TextView
+            android:id="@+id/tvPatternLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Black (Backlight Bleed / Stuck Pixels)"
+            android:textColor="@color/pp_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Controller Visual Reference Only — does not automatically test the target phone's panel without a companion app. Tap screen to cycle pattern."
+            android:textColor="@color/pp_status_warning"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#CC0B0F17"
+        android:orientation="horizontal"
+        android:padding="@dimen/pp_space_md">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNextPattern"
+            style="@style/Widget.PhoneProof.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text="Next Pattern" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClosePattern"
+            style="@style/Widget.PhoneProof.Button.Tonal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Done" />
+    </LinearLayout>
+
+</FrameLayout>

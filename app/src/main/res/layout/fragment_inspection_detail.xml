@@ -126,17 +126,50 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Export a portable v1.0.0 InspectionBundle JSON (matching the shared Android/iOS contract) with SHA-256 hash. PDF + QR report signing arrives in Phase 7."
+                    android:text="Generate an offline A4 PDF report signed with AndroidKeyStore ECDSA P-256 and embedded QR verification code, or export a portable v1.0.0 JSON bundle."
                     android:textColor="@color/pp_text_secondary"
                     android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGeneratePdf"
+                    style="@style/Widget.PhoneProof.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_md"
+                    android:text="Generate Signed PDF Report" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExportJsonV1"
                     style="@style/Widget.PhoneProof.Button.Tonal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/pp_space_md"
+                    android:layout_marginTop="@dimen/pp_space_sm"
                     android:text="Export v1.0.0 JSON Bundle" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResumeSession"
+                        style="@style/Widget.PhoneProof.Button.Outlined"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:text="Resume" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDeleteSession"
+                        style="@style/Widget.PhoneProof.Button.Tonal"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:text="Delete Session" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

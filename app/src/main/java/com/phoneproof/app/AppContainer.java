@@ -28,14 +28,6 @@ public final class AppContainer {
         this.database.ensureSeededAsync();
         this.inspectionRepository = new InspectionRepository(database);
         this.settingsRepository = new SettingsRepository(database);
-        this.usbConnectionEngine = new UsbConnectionEngine(
-                appContext,
-                (eventType, summary) -> inspectionRepository.recordSystemAuditEvent(
-                        appPreferences.getActiveInspectionId(),
-                        eventType,
-                        summary
-                )
-        );
         this.adbHostController = new AdbHostController(
                 appContext,
                 (eventType, summary) -> inspectionRepository.recordSystemAuditEvent(
@@ -43,6 +35,19 @@ public final class AppContainer {
                         eventType,
                         summary
                 )
+        );
+        this.usbConnectionEngine = new UsbConnectionEngine(
+                appContext,
+                (eventType, summary) -> {
+                    String activeId = appPreferences.getActiveInspectionId();
+                    inspectionRepository.recordSystemAuditEvent(activeId, eventType, summary);
+                    if ("USB_DETACHED".equals(eventType)) {
+                        adbHostController.disconnect();
+                        if (activeId != null && !activeId.isEmpty()) {
+                            inspectionRepository.pauseSessionIfActiveOnDisconnect(activeId);
+                        }
+                    }
+                }
         );
         this.usbConnectionEngine.start();
     }

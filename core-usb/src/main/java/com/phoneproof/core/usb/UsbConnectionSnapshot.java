@@ -20,6 +20,9 @@ public final class UsbConnectionSnapshot {
     private final boolean interfaceClaimVerified;
     private final String claimDetail;
     private final long updatedAtMs;
+    private final int accessoryCount;
+    private final String rawProbeSummary;
+    private final List<String> diagnosticLog;
 
     public UsbConnectionSnapshot(
             boolean hostSupported,
@@ -33,6 +36,26 @@ public final class UsbConnectionSnapshot {
             String claimDetail,
             long updatedAtMs
     ) {
+        this(hostSupported, hostSupportDetail, state, errorCode, statusMessage,
+                detectedDevices, activeDevice, interfaceClaimVerified, claimDetail,
+                updatedAtMs, 0, "", Collections.emptyList());
+    }
+
+    public UsbConnectionSnapshot(
+            boolean hostSupported,
+            String hostSupportDetail,
+            UsbConnectionState state,
+            UsbErrorCode errorCode,
+            String statusMessage,
+            List<UsbDeviceReport> detectedDevices,
+            UsbDeviceReport activeDevice,
+            boolean interfaceClaimVerified,
+            String claimDetail,
+            long updatedAtMs,
+            int accessoryCount,
+            String rawProbeSummary,
+            List<String> diagnosticLog
+    ) {
         this.hostSupported = hostSupported;
         this.hostSupportDetail = hostSupportDetail == null ? "" : hostSupportDetail;
         this.state = state;
@@ -45,6 +68,11 @@ public final class UsbConnectionSnapshot {
         this.interfaceClaimVerified = interfaceClaimVerified;
         this.claimDetail = claimDetail == null ? "" : claimDetail;
         this.updatedAtMs = updatedAtMs;
+        this.accessoryCount = accessoryCount;
+        this.rawProbeSummary = rawProbeSummary == null ? "" : rawProbeSummary;
+        this.diagnosticLog = diagnosticLog == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(diagnosticLog);
     }
 
     public boolean isHostSupported() {
@@ -85,5 +113,17 @@ public final class UsbConnectionSnapshot {
 
     public long getUpdatedAtMs() {
         return updatedAtMs;
+    }
+
+    public int getAccessoryCount() {
+        return accessoryCount;
+    }
+
+    public String getRawProbeSummary() {
+        return rawProbeSummary;
+    }
+
+    public List<String> getDiagnosticLog() {
+        return diagnosticLog;
     }
 }

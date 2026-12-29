@@ -119,4 +119,18 @@ public class UsbDeviceClassifierTest {
         UsbDeviceClassifier.Classification c = UsbDeviceClassifier.classify(snapshot);
         assertTrue(c.getDetectedKinds().contains(UsbTransportKind.ACCESSORY));
     }
+
+    @Test
+    public void identifiesAppleDeviceWithoutLabelingAsAndroid() {
+        UsbDescriptorSnapshot snapshot = new UsbDescriptorSnapshot(
+                "/dev/bus/usb/001/008", 0x05AC, 0x12A8, 0, 0, 0,
+                "Apple Inc.", "iPhone", true, true, Collections.emptyList()
+        );
+
+        UsbDeviceClassifier.Classification c = UsbDeviceClassifier.classify(snapshot);
+        assertFalse(c.isLikelyAndroidVendor());
+        assertFalse(c.isAdbReady());
+        assertTrue(c.getVendorHint().contains("Apple"));
+        assertTrue(c.getSummary().contains("0x05AC"));
+    }
 }

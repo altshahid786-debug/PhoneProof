@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">PhoneProof</string>
     <string name="app_tagline">USB Smartphone Diagnostic Controller</string>
-    <string name="phase_badge">Phase 7 Build</string>
+    <string name="phase_badge">Phase 8 Sweep Build</string>
 
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_usb">USB Link</string>
@@ -11,6 +11,9 @@
 
     <string name="action_new_inspection">New Inspection</string>
     <string name="action_connect_device">Connect Device</string>
+    <string name="action_run_full_sweep">Run Full Diagnostic Sweep</string>
+    <string name="action_copy_report">Copy Error Log</string>
+    <string name="action_open_dev_settings">Developer Options</string>
     <string name="action_scan_usb">Scan USB Devices</string>
     <string name="action_request_permission">Request USB Permission</string>
     <string name="action_verify_claim">Verify ADB Interface Claim</string>

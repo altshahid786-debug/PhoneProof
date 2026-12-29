@@ -47,6 +47,11 @@ public class DashboardFragment extends Fragment {
         binding.rvRecentInspections.setAdapter(recentAdapter);
 
         binding.cardUsbBanner.setOnClickListener(v -> nav.navigate(R.id.usbConnectionFragment));
+        binding.btnRunFullSweepDash.setOnClickListener(v -> {
+            Bundle args = new Bundle();
+            args.putBoolean("autoSweep", true);
+            nav.navigate(R.id.usbConnectionFragment, args);
+        });
         binding.btnNewInspection.setOnClickListener(v -> nav.navigate(R.id.newInspectionFragment));
         binding.btnConnectDevice.setOnClickListener(v -> nav.navigate(R.id.usbConnectionFragment));
         binding.btnDeviceOverview.setOnClickListener(v -> nav.navigate(R.id.deviceOverviewFragment));

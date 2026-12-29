@@ -91,6 +91,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (viewModel != null && viewModel.getPrefs().isOnboardingCompleted()) {
+            viewModel.scanUsbDevices();
+        }
+    }
+
+    @Override
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
@@ -102,7 +110,9 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) {
-            viewModel.scanUsbDevices();
+            android.hardware.usb.UsbDevice attached = androidx.core.content.IntentCompat.getParcelableExtra(
+                    intent, UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice.class);
+            viewModel.onUsbAttachedIntent(attached);
             if (viewModel.getPrefs().isOnboardingCompleted()
                     && navController.getCurrentDestination() != null
                     && navController.getCurrentDestination().getId() != R.id.usbConnectionFragment) {

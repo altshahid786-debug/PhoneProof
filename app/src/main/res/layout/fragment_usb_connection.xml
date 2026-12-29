@@ -70,12 +70,111 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnScanUsb"
+            android:id="@+id/btnRunFullSweep"
             style="@style/Widget.PhoneProof.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/pp_space_md"
-            android:text="@string/action_scan_usb" />
+            android:text="@string/action_run_full_sweep" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_sm"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScanUsb"
+                style="@style/Widget.PhoneProof.Button.Tonal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/action_scan_usb" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenDevSettings"
+                style="@style/Widget.PhoneProof.Button.Outlined"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/action_open_dev_settings" />
+        </LinearLayout>
+
+        <!-- All-in-One Diagnostic Sweep & Error Log Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardFullSweep"
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="All-in-One Sweep &amp; Error Log"
+                        android:textColor="@color/pp_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSweepCounts"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="IDLE"
+                        android:textColor="@color/pp_text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvSweepHeadline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Tap Run Full Diagnostic Sweep to test USB host, cable detection, permission, interface claim, ADB handshake, and all 17 telemetry checks at once."
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSweepLog"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@color/pp_bg_canvas"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="2dp"
+                    android:padding="10dp"
+                    android:text="Waiting to run..."
+                    android:textColor="@color/pp_text_secondary"
+                    android:textIsSelectable="true"
+                    android:textSize="11sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCopySweepLog"
+                    style="@style/Widget.PhoneProof.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_sm"
+                    android:text="@string/action_copy_report" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Selected Device Descriptor Card -->
         <com.google.android.material.card.MaterialCardView
@@ -214,7 +313,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="ADB Host &amp; Battery Health (Phase 3)"
+                        android:text="ADB Host &amp; Battery Health (Manual Step)"
                         android:textColor="@color/pp_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -349,7 +448,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="4dp"
-                    android:text="• Charging-only cables have no data wires (D+/D-).\n• Some USB-C-to-C connections negotiate the wrong phone as host.\n• Low battery or unpowered hubs can drop USB power.\n• Even with a valid data cable, ADB requires the owner to enable USB debugging."
+                    android:text="• Turn ON the OTG toggle in Settings on OPPO, Realme, OnePlus, Vivo, iQOO, and some Xiaomi phones.\n• Charging-only cables lack data wires (D+/D-).\n• On USB-C-to-C, flip the cable or set USB Control to 'This device' if the other phone acts as Host.\n• Low battery or unpowered hubs can drop USB power.\n• Automated telemetry requires USB debugging enabled and authorized on the target phone."
                     android:textColor="@color/pp_text_secondary"
                     android:textSize="12sp" />
 

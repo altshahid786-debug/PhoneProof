@@ -1,8 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Match standard Android ADB USB interface (class 0xFF=255, subclass 0x42=66, protocol 0x01=1) -->
-    <usb-device
-        class="255"
-        subclass="66"
-        protocol="1" />
+    <!-- Android ADB USB interface (0xFF / 0x42 / 0x01) -->
+    <usb-device class="255" subclass="66" protocol="1" />
+    <!-- Android PTP / MTP image interface (0x06 / 0x01 / 0x01) -->
+    <usb-device class="6" subclass="1" protocol="1" />
+    <!-- Vendor-specific MTP (e.g., Samsung / Android phones before ADB is enabled) -->
+    <usb-device class="255" subclass="255" protocol="0" />
+    <!-- Android USB debugging variant without protocol restriction -->
+    <usb-device class="255" subclass="66" />
+
+    <!-- Major smartphone & chipset USB Vendor IDs (decimal) for pre-ADB detection -->
+    <!-- Google (0x18D1) -->
+    <usb-device vendor-id="6353" />
+    <!-- Samsung (0x04E8) -->
+    <usb-device vendor-id="1256" />
+    <!-- Xiaomi (0x2717) -->
+    <usb-device vendor-id="10007" />
+    <!-- OnePlus (0x2A70) -->
+    <usb-device vendor-id="10864" />
+    <!-- OPPO / Realme / OnePlus (0x22D9) -->
+    <usb-device vendor-id="8921" />
+    <!-- Vivo (0x2D95) -->
+    <usb-device vendor-id="11669" />
+    <!-- Motorola (0x22B8) -->
+    <usb-device vendor-id="8888" />
+    <!-- Sony (0x0FCE) -->
+    <usb-device vendor-id="4046" />
+    <!-- LG (0x1004) -->
+    <usb-device vendor-id="4100" />
+    <!-- HTC (0x0BB4) -->
+    <usb-device vendor-id="2996" />
+    <!-- Huawei / Honor (0x12D1) -->
+    <usb-device vendor-id="4817" />
+    <!-- ASUS (0x0B05) -->
+    <usb-device vendor-id="2821" />
+    <!-- Nokia / HMD (0x0421) -->
+    <usb-device vendor-id="1057" />
+    <!-- HMD Global (0x2E04) -->
+    <usb-device vendor-id="11780" />
+    <!-- Lenovo (0x17EF) -->
+    <usb-device vendor-id="6127" />
+    <!-- Meizu (0x2A45) -->
+    <usb-device vendor-id="10821" />
+    <!-- ZTE (0x19D2) -->
+    <usb-device vendor-id="6610" />
+    <!-- Qualcomm (0x05C6) -->
+    <usb-device vendor-id="1478" />
+    <!-- MediaTek (0x0E8D) -->
+    <usb-device vendor-id="3725" />
+    <!-- UNISOC / Spreadtrum (0x1782) -->
+    <usb-device vendor-id="6018" />
+    <!-- Nothing (0x3537) -->
+    <usb-device vendor-id="13623" />
+    <!-- Apple iPhone / iPad (0x05AC) -->
+    <usb-device vendor-id="1452" />
 </resources>

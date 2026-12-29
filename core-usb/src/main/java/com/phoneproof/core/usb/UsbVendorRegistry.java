@@ -41,9 +41,12 @@ public final class UsbVendorRegistry {
     }
 
     /**
-     * Returns a human-readable vendor hint or "Unknown vendor" if not in the table.
+     * Returns a human-readable vendor hint or "Unknown USB vendor" if not in the table.
      */
     public static String lookupVendorHint(int vendorId) {
+        if (vendorId == 0x05AC) {
+            return "Apple (iPhone/iPad — no ADB)";
+        }
         String name = VENDORS.get(vendorId);
         return name != null ? name : "Unknown USB vendor";
     }

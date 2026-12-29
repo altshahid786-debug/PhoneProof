@@ -138,13 +138,16 @@ public final class UsbDeviceClassifier {
 
         if (adbPresent && adbEndpointsValid) {
             summary = "ADB debugging interface detected with bulk IN/OUT endpoints.";
-            nextStep = "Request USB permission and run the Phase 2 interface claim check. Full ADB protocol handshake arrives in Phase 3.";
+            nextStep = "Ready for USB permission, interface claim, and owner-authorized read-only ADB inspection.";
         } else if (adbPresent) {
             summary = "ADB interface signature found, but required bulk IN/OUT endpoints are missing.";
             nextStep = "Try another USB data cable, remove passive hubs, or re-toggle USB debugging on the target device.";
+        } else if (snapshot.getVendorId() == 0x05AC) {
+            summary = "Apple USB device detected (VID 0x05AC). Automated iOS telemetry/ADB is not supported without undocumented protocols.";
+            nextStep = "USB descriptor detection succeeded. Continue with Guided Manual Inspection for this iPhone/iPad.";
         } else if (kinds.contains(UsbTransportKind.MTP) || kinds.contains(UsbTransportKind.PTP)) {
             summary = "Phone/media data interface detected (MTP/PTP), but no ADB interface is exposed.";
-            nextStep = "USB data is working. To enable automated read-only inspection in Phase 3, the owner may voluntarily enable USB debugging in Developer Options, or continue with Guided Manual Inspection.";
+            nextStep = "USB data link is working! To run automated read-only diagnostics, enable USB debugging in Developer Options on the target phone (or continue with Guided Manual Inspection).";
         } else if (kinds.contains(UsbTransportKind.HUB)) {
             summary = "USB Hub detected.";
             nextStep = "Connect the inspected phone directly using a known-good data cable or powered OTG hub.";

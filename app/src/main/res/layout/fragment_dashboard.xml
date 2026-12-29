@@ -66,11 +66,19 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRunFullSweepDash"
+            style="@style/Widget.PhoneProof.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md"
+            android:text="@string/action_run_full_sweep" />
+
         <!-- Primary Actions -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/pp_space_md"
+            android:layout_marginTop="@dimen/pp_space_sm"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton

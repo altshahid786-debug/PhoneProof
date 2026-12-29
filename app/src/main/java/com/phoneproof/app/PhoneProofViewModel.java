@@ -48,6 +48,23 @@ public class PhoneProofViewModel extends AndroidViewModel {
     private final MutableLiveData<String> historyQuery = new MutableLiveData<>("");
     private final MutableLiveData<InspectionStatus> historyStatusFilter = new MutableLiveData<>(null);
     private final MutableLiveData<FilterParams> filterParams = new MutableLiveData<>(new FilterParams("", null));
+    private final MutableLiveData<FullSweepReport> fullSweepReport = new MutableLiveData<>();
+
+    // Deterministic one-tap sweep state (guarded against stale LiveData replays and loops)
+    private boolean sweepActive = false;
+    private boolean sweepPermRequested = false;
+    private boolean sweepClaimRequested = false;
+    private boolean sweepAdbRequested = false;
+    private long sweepStartedAtMs = 0L;
+    private long sweepAdbStartedAtMs = 0L;
+    private int sweepPass = 0;
+    private int sweepWarn = 0;
+    private int sweepFail = 0;
+    private final java.util.List<String> sweepLines = new java.util.ArrayList<>();
+    private androidx.lifecycle.Observer<UsbConnectionSnapshot> sweepUsbObserver;
+    private androidx.lifecycle.Observer<AdbHostController.Status> sweepAdbStatusObserver;
+    private androidx.lifecycle.Observer<AdbDiagnosticSnapshot> sweepAdbSnapshotObserver;
+    private boolean sweepObserversAttached = false;
 
     private static final class FilterParams {
         final String query;
@@ -86,8 +103,16 @@ public class PhoneProofViewModel extends AndroidViewModel {
         return adbController.observeLatestSnapshot();
     }
 
+    public LiveData<FullSweepReport> observeFullSweepReport() {
+        return fullSweepReport;
+    }
+
     public void scanUsbDevices() {
         usbEngine.scanDevices();
+    }
+
+    public void onUsbAttachedIntent(@Nullable android.hardware.usb.UsbDevice device) {
+        usbEngine.onAttachedIntent(device);
     }
 
     public void requestUsbPermission(@NonNull String deviceName) {
@@ -99,6 +124,7 @@ public class PhoneProofViewModel extends AndroidViewModel {
     }
 
     public void releaseUsb() {
+        usbEngine.clearPendingAutoClaim();
         adbController.disconnect();
         usbEngine.releaseConnection();
     }
@@ -109,6 +135,271 @@ public class PhoneProofViewModel extends AndroidViewModel {
 
     public void disconnectAdb() {
         adbController.disconnect();
+    }
+
+    /**
+     * Runs the entire automated pipeline in one tap:
+     * Host check -> USB scan -> Permission prompt -> Interface claim -> ADB RSA auth ->
+     * All 17 allowlisted read-only telemetry checks (incl. Battery Health) -> Error report.
+     */
+    public void startFullDiagnosticSweep() {
+        ensureSweepObservers();
+        sweepActive = true;
+        sweepPermRequested = false;
+        sweepClaimRequested = false;
+        sweepAdbRequested = false;
+        sweepStartedAtMs = System.currentTimeMillis();
+        sweepAdbStartedAtMs = Long.MAX_VALUE;
+        sweepPass = 0;
+        sweepWarn = 0;
+        sweepFail = 0;
+        sweepLines.clear();
+        sweepLines.add("[RUN] 1/5 Checking controller USB Host capability & scanning USB bus...");
+        emitSweepReport(true, false, "Scanning USB bus...");
+        usbEngine.scanDevices();
+    }
+
+    private void ensureSweepObservers() {
+        if (sweepObserversAttached) {
+            return;
+        }
+        sweepUsbObserver = this::handleSweepUsbSnapshot;
+        sweepAdbStatusObserver = this::handleSweepAdbStatus;
+        sweepAdbSnapshotObserver = this::handleSweepAdbSnapshot;
+        usbEngine.observeSnapshot().observeForever(sweepUsbObserver);
+        adbController.observeStatus().observeForever(sweepAdbStatusObserver);
+        adbController.observeLatestSnapshot().observeForever(sweepAdbSnapshotObserver);
+        sweepObserversAttached = true;
+    }
+
+    private void handleSweepUsbSnapshot(@Nullable UsbConnectionSnapshot snap) {
+        if (!sweepActive || snap == null || snap.getUpdatedAtMs() < sweepStartedAtMs) {
+            return;
+        }
+        com.phoneproof.core.model.UsbConnectionState state = snap.getState();
+        if (state == com.phoneproof.core.model.UsbConnectionState.PERMISSION_REQUESTED
+                || state == com.phoneproof.core.model.UsbConnectionState.OPENING
+                || state == com.phoneproof.core.model.UsbConnectionState.RECONNECTING) {
+            emitSweepReport(true, false, snap.getStatusMessage());
+            return;
+        }
+
+        if (state == com.phoneproof.core.model.UsbConnectionState.USB_HOST_UNSUPPORTED) {
+            sweepFail++;
+            sweepLines.add("[FAIL] 1/5 Controller USB Host unsupported: " + snap.getHostSupportDetail());
+            sweepLines.add("[INFO] Use Guided Manual Inspection on this controller device.");
+            finishSweep("USB Host unsupported on controller phone.");
+            return;
+        }
+
+        if (!snap.getRawProbeSummary().isEmpty()) {
+            addSweepLineOnce("[INFO] Raw USB probe: " + snap.getRawProbeSummary());
+        }
+
+        if (snap.getDetectedDevices().isEmpty()) {
+            sweepFail++;
+            sweepLines.add("[FAIL] 2/5 No target smartphone detected over USB.");
+            if (snap.getAccessoryCount() > 0) {
+                sweepLines.add("[WARN] USB role inverted (accessories=" + snap.getAccessoryCount()
+                        + "). Flip USB-C cable ends or change USB Control to 'This device'.");
+                sweepWarn++;
+            } else {
+                sweepLines.add("[HINT] Check data cable (not charge-only), enable OTG toggle in Settings (OPPO/Realme/OnePlus/Vivo/Xiaomi), unlock target phone, and select File Transfer/PTP.");
+            }
+            sweepLines.add("[SKIP] 3/5 USB permission skipped (no device).");
+            sweepLines.add("[SKIP] 4/5 ADB interface claim skipped (no device).");
+            sweepLines.add("[SKIP] 5/5 ADB telemetry & battery health skipped (no device).");
+            finishSweep("No USB device detected — see hints & raw probe log below.");
+            return;
+        }
+
+        UsbDeviceReport active = snap.getActiveDevice();
+        if (active == null) {
+            active = snap.getDetectedDevices().get(0);
+        }
+        addSweepLineOnce("[PASS] 1/5 Host OK. Found " + snap.getDetectedDevices().size()
+                + " device(s): " + active.getFormattedVidPid()
+                + " (" + active.getClassification().getVendorHint() + "), ifaces="
+                + active.getDescriptor().getInterfaces().size());
+
+        if (state == com.phoneproof.core.model.UsbConnectionState.PERMISSION_DENIED) {
+            sweepFail++;
+            sweepLines.add("[FAIL] 3/5 USB permission denied by user on controller phone.");
+            sweepLines.add("[SKIP] 4/5–5/5 ADB claim & telemetry skipped.");
+            finishSweep("USB permission denied.");
+            return;
+        }
+
+        if (!active.getDescriptor().hasPermission()) {
+            if (!sweepPermRequested) {
+                sweepPermRequested = true;
+                sweepLines.add("[WAIT] 3/5 Requesting USB permission prompt — tap OK/Allow on this phone...");
+                emitSweepReport(true, false, "Waiting for USB permission prompt...");
+                usbEngine.requestPermissionAndAutoClaim(active.getDescriptor().getDeviceName());
+            }
+            return;
+        }
+        addSweepLineOnce("[PASS] 3/5 USB permission granted.");
+
+        if (state == com.phoneproof.core.model.UsbConnectionState.CONNECTED_NO_ADB_INTERFACE) {
+            sweepWarn++;
+            sweepLines.add("[WARN] 4/5 No ADB interface (0xFF/0x42/0x01) exposed: "
+                    + active.getClassification().getSummary());
+            sweepLines.add("[HINT] " + active.getClassification().getLimitationOrNextStep());
+            sweepLines.add("[SKIP] 5/5 ADB telemetry & battery health require USB debugging enabled.");
+            finishSweep("USB detected, but ADB debugging interface is off (or Apple iOS).");
+            return;
+        }
+
+        if (state == com.phoneproof.core.model.UsbConnectionState.ERROR) {
+            sweepFail++;
+            sweepLines.add("[FAIL] 4/5 USB error (" + snap.getErrorCode().name() + "): " + snap.getStatusMessage());
+            finishSweep("USB interface error: " + snap.getErrorCode().name());
+            return;
+        }
+
+        if (!snap.isInterfaceClaimVerified()) {
+            if (!sweepClaimRequested && active.getClassification().isAdbReady()) {
+                sweepClaimRequested = true;
+                sweepLines.add("[RUN] 4/5 Claiming ADB bulk IN/OUT interface...");
+                emitSweepReport(true, false, "Claiming ADB interface...");
+                usbEngine.verifyAndClaimAdbInterface(active.getDescriptor().getDeviceName());
+            }
+            return;
+        }
+
+        addSweepLineOnce("[PASS] 4/5 ADB interface claimed (" + active.getFormattedVidPid() + ").");
+        if (!sweepAdbRequested) {
+            sweepAdbRequested = true;
+            sweepAdbStartedAtMs = System.currentTimeMillis();
+            sweepLines.add("[RUN] 5/5 Running ADB RSA handshake & reading all 17 read-only checks (approve prompt on target phone if shown)...");
+            emitSweepReport(true, false, "Running ADB handshake & reading telemetry...");
+            adbController.connectAndCollectTelemetry(usbEngine.getClaimedAdbChannel());
+        }
+    }
+
+    private void handleSweepAdbStatus(@Nullable AdbHostController.Status status) {
+        if (!sweepActive || !sweepAdbRequested || status == null
+                || status.getUpdatedAtMs() < sweepAdbStartedAtMs) {
+            return;
+        }
+        com.phoneproof.core.adb.model.AdbSessionState st = status.getState();
+        switch (st) {
+            case CONNECTING:
+            case AUTH_SIGNING:
+            case READING_TELEMETRY:
+                emitSweepReport(true, false, status.getMessage());
+                break;
+            case AWAITING_OWNER_APPROVAL:
+                addSweepLineOnce("[WAIT] 5/5 Tap 'Allow' on the inspected phone's USB debugging popup...");
+                emitSweepReport(true, false, "Tap Allow on the inspected phone...");
+                break;
+            case AUTH_REJECTED:
+            case TIMEOUT:
+            case ERROR:
+                sweepFail++;
+                sweepLines.add("[FAIL] 5/5 ADB " + st.name() + ": " + status.getMessage());
+                finishSweep("ADB failed (" + st.name() + ") — see details below.");
+                break;
+            case AUTHORIZED:
+            default:
+                break;
+        }
+    }
+
+    private void handleSweepAdbSnapshot(@Nullable AdbDiagnosticSnapshot snap) {
+        if (!sweepActive || !sweepAdbRequested || snap == null
+                || snap.getCollectedAtMs() < sweepAdbStartedAtMs) {
+            return;
+        }
+        sweepPass++;
+        String model = (snap.getManufacturer() + " " + snap.getModel()).trim();
+        sweepLines.add("[PASS] 5/5 Device: " + (model.isEmpty() ? "Android (restricted props)" : model)
+                + (snap.getAndroidVersion().isEmpty() ? "" : " • Android " + snap.getAndroidVersion()));
+        if (!snap.getRamSummary().isEmpty()) {
+            sweepLines.add("[INFO] RAM: " + snap.getRamSummary());
+        }
+        if (!snap.getStorageSummary().isEmpty()) {
+            sweepLines.add("[INFO] Storage: " + snap.getStorageSummary());
+        }
+        if (!snap.getDisplaySize().isEmpty()) {
+            sweepLines.add("[INFO] Display: " + snap.getDisplaySize()
+                    + (snap.getDisplayDensity().isEmpty() ? "" : " @ " + snap.getDisplayDensity()));
+        }
+        if (snap.getBatteryHealth() != null) {
+            sweepLines.add("[INFO] Battery: " + snap.getBatteryHealth().toCompactSummary());
+        }
+        if (snap.getSensorSummary() != null) {
+            sweepLines.add("[INFO] Sensors: " + snap.getSensorSummary().getSummaryText());
+        }
+        if (snap.getRadioStatus() != null) {
+            sweepLines.add("[INFO] Radios: " + snap.getRadioStatus().toSummary());
+        }
+        for (String err : snap.getCommandErrors()) {
+            sweepWarn++;
+            sweepLines.add("[WARN] Cmd error: " + err);
+        }
+
+        String activeId = activeInspectionId.getValue();
+        UsbConnectionSnapshot usbSnap = usbEngine.observeSnapshot().getValue();
+        if (activeId != null && !activeId.isEmpty()) {
+            if (usbSnap != null && usbSnap.getActiveDevice() != null) {
+                linkUsbDeviceToActiveInspection(usbSnap.getActiveDevice(),
+                        usbSnap.getActiveDevice().getClassification().getSummary());
+            }
+            saveAdbSnapshotToActiveSession(snap);
+            sweepPass++;
+            sweepLines.add("[PASS] Saved results into active inspection session.");
+        } else {
+            sweepLines.add("[INFO] No active session selected — create a New Inspection with owner consent to persist & generate PDF.");
+        }
+
+        int warn = snap.getCommandErrors().size();
+        finishSweep(warn == 0
+                ? "Full sweep complete — all automated checks succeeded!"
+                : "Full sweep complete with " + warn + " command warning(s).");
+    }
+
+    private void addSweepLineOnce(String line) {
+        if (!sweepLines.contains(line)) {
+            if (line.startsWith("[PASS]")) {
+                sweepPass++;
+            }
+            sweepLines.add(line);
+        }
+    }
+
+    private void finishSweep(String headline) {
+        sweepActive = false;
+        emitSweepReport(false, true, headline);
+    }
+
+    private void emitSweepReport(boolean running, boolean completed, String headline) {
+        String controllerInfo = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+                + " (Android " + android.os.Build.VERSION.RELEASE + ", API " + android.os.Build.VERSION.SDK_INT + ")";
+        fullSweepReport.postValue(new FullSweepReport(
+                running,
+                completed,
+                sweepPass,
+                sweepWarn,
+                sweepFail,
+                headline,
+                sweepLines,
+                controllerInfo,
+                usbEngine.getDiagnosticLogText(),
+                System.currentTimeMillis()
+        ));
+    }
+
+    @Override
+    protected void onCleared() {
+        if (sweepObserversAttached) {
+            usbEngine.observeSnapshot().removeObserver(sweepUsbObserver);
+            adbController.observeStatus().removeObserver(sweepAdbStatusObserver);
+            adbController.observeLatestSnapshot().removeObserver(sweepAdbSnapshotObserver);
+            sweepObserversAttached = false;
+        }
+        super.onCleared();
     }
 
     public LiveData<Integer> observeTotalInspections() {

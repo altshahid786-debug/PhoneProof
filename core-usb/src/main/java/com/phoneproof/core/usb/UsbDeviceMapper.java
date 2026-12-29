@@ -32,36 +32,59 @@ final class UsbDeviceMapper {
         }
 
         List<UsbInterfaceSnapshot> interfaces = new ArrayList<>();
-        int interfaceCount = device.getInterfaceCount();
+        int interfaceCount = 0;
+        try {
+            interfaceCount = device.getInterfaceCount();
+        } catch (RuntimeException ignored) {
+            interfaceCount = 0;
+        }
         for (int i = 0; i < interfaceCount; i++) {
-            UsbInterface iface = device.getInterface(i);
+            UsbInterface iface;
+            try {
+                iface = device.getInterface(i);
+            } catch (RuntimeException ignored) {
+                continue;
+            }
             if (iface == null) {
                 continue;
             }
             List<UsbEndpointSnapshot> endpoints = new ArrayList<>();
-            int epCount = iface.getEndpointCount();
+            int epCount = 0;
+            try {
+                epCount = iface.getEndpointCount();
+            } catch (RuntimeException ignored) {
+                epCount = 0;
+            }
             for (int e = 0; e < epCount; e++) {
-                UsbEndpoint ep = iface.getEndpoint(e);
-                if (ep == null) {
-                    continue;
+                try {
+                    UsbEndpoint ep = iface.getEndpoint(e);
+                    if (ep == null) {
+                        continue;
+                    }
+                    endpoints.add(new UsbEndpointSnapshot(
+                            ep.getAddress(),
+                            ep.getType(),
+                            ep.getDirection(),
+                            ep.getMaxPacketSize()
+                    ));
+                } catch (RuntimeException ignored) {
+                    // Skip unreadable endpoint
                 }
-                endpoints.add(new UsbEndpointSnapshot(
-                        ep.getAddress(),
-                        ep.getType(),
-                        ep.getDirection(),
-                        ep.getMaxPacketSize()
-                ));
             }
             String ifaceName = safeRead(iface::getName);
-            interfaces.add(new UsbInterfaceSnapshot(
-                    iface.getId(),
-                    iface.getAlternateSetting(),
-                    iface.getInterfaceClass(),
-                    iface.getInterfaceSubclass(),
-                    iface.getInterfaceProtocol(),
-                    ifaceName,
-                    endpoints
-            ));
+            try {
+                interfaces.add(new UsbInterfaceSnapshot(
+                        iface.getId(),
+                        iface.getAlternateSetting(),
+                        iface.getInterfaceClass(),
+                        iface.getInterfaceSubclass(),
+                        iface.getInterfaceProtocol(),
+                        ifaceName,
+                        endpoints
+                ));
+            } catch (RuntimeException ignored) {
+                // Skip unreadable interface descriptor
+            }
         }
 
         return new UsbDescriptorSnapshot(

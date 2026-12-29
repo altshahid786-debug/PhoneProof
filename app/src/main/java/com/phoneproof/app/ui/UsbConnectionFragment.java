@@ -49,8 +49,15 @@ public class UsbConnectionFragment extends Fragment {
         NavController nav = Navigation.findNavController(view);
 
         Bundle args = getArguments();
-        if (args != null && args.containsKey("inspectionId")) {
-            viewModel.setActiveInspectionId(args.getString("inspectionId"));
+        boolean triggerAutoSweep = false;
+        if (args != null) {
+            if (args.containsKey("inspectionId")) {
+                viewModel.setActiveInspectionId(args.getString("inspectionId"));
+            }
+            if (args.getBoolean("autoSweep", false)) {
+                triggerAutoSweep = true;
+                args.putBoolean("autoSweep", false);
+            }
         }
 
         adapter = new UsbDeviceAdapter(device -> {
@@ -63,7 +70,10 @@ public class UsbConnectionFragment extends Fragment {
         binding.rvUsbDevices.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvUsbDevices.setAdapter(adapter);
 
+        binding.btnRunFullSweep.setOnClickListener(v -> viewModel.startFullDiagnosticSweep());
         binding.btnScanUsb.setOnClickListener(v -> viewModel.scanUsbDevices());
+        binding.btnOpenDevSettings.setOnClickListener(v -> openDeveloperOrUsbSettings());
+        binding.btnCopySweepLog.setOnClickListener(v -> copyCurrentDiagnosticLog(v));
         binding.btnOpenAdbGuide.setOnClickListener(v -> nav.navigate(R.id.adbGuidanceFragment));
         binding.btnManualMode.setOnClickListener(v -> nav.navigate(R.id.diagnosticCentreFragment));
         binding.btnViewOverviewFromUsb.setOnClickListener(v -> nav.navigate(R.id.deviceOverviewFragment));
@@ -115,6 +125,21 @@ public class UsbConnectionFragment extends Fragment {
 
         viewModel.observeUsbSnapshot().observe(getViewLifecycleOwner(), this::renderSnapshot);
 
+        viewModel.observeFullSweepReport().observe(getViewLifecycleOwner(), report -> {
+            if (report == null || binding == null) {
+                return;
+            }
+            binding.btnRunFullSweep.setEnabled(!report.isRunning());
+            binding.btnRunFullSweep.setText(report.isRunning()
+                    ? "Running Full Sweep..."
+                    : getString(R.string.action_run_full_sweep));
+            binding.tvSweepCounts.setText("P:" + report.getPassCount()
+                    + " W:" + report.getWarningCount()
+                    + " F:" + report.getErrorCount());
+            binding.tvSweepHeadline.setText(report.getHeadline());
+            binding.tvSweepLog.setText(report.getFormattedReport());
+        });
+
         viewModel.observeAdbStatus().observe(getViewLifecycleOwner(), adbStatus -> {
             if (adbStatus == null || binding == null) {
                 return;
@@ -143,6 +168,47 @@ public class UsbConnectionFragment extends Fragment {
                 binding.btnSaveAdbToSession.setEnabled(false);
             }
         });
+
+        if (triggerAutoSweep) {
+            viewModel.startFullDiagnosticSweep();
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) {
+            viewModel.scanUsbDevices();
+        }
+    }
+
+    private void openDeveloperOrUsbSettings() {
+        try {
+            startActivity(new android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+        } catch (RuntimeException ex) {
+            try {
+                startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS));
+            } catch (RuntimeException ignored) {
+                if (getView() != null) {
+                    Snackbar.make(getView(), "Could not open Android Settings on this device.",
+                            Snackbar.LENGTH_SHORT).show();
+                }
+            }
+        }
+    }
+
+    private void copyCurrentDiagnosticLog(View anchor) {
+        String text = binding != null ? binding.tvSweepLog.getText().toString() : "";
+        if (text.trim().isEmpty()) {
+            text = "No diagnostic output yet.";
+        }
+        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("PhoneProof Diagnostic Log", text));
+            Snackbar.make(anchor, "Diagnostic & error log copied to clipboard.", Snackbar.LENGTH_SHORT).show();
+        }
     }
 
     private void renderSnapshot(@Nullable UsbConnectionSnapshot snapshot) {
@@ -151,7 +217,24 @@ public class UsbConnectionFragment extends Fragment {
         }
         StatusStyleHelper.applyUsbState(binding.tvUsbStatePill, snapshot.getState());
         binding.tvUsbStatusMessage.setText(snapshot.getStatusMessage());
-        binding.tvHostCapability.setText(snapshot.getHostSupportDetail());
+        String hostText = snapshot.getHostSupportDetail();
+        if (!snapshot.getRawProbeSummary().isEmpty()) {
+            hostText += "\nRaw probe: " + snapshot.getRawProbeSummary();
+        }
+        binding.tvHostCapability.setText(hostText);
+
+        // If no sweep report has been shown yet, still display the live raw USB probe log
+        if (viewModel.observeFullSweepReport().getValue() == null
+                && !snapshot.getDiagnosticLog().isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            for (String line : snapshot.getDiagnosticLog()) {
+                if (sb.length() > 0) {
+                    sb.append('\n');
+                }
+                sb.append(line);
+            }
+            binding.tvSweepLog.setText(sb.toString());
+        }
 
         boolean hasDevices = !snapshot.getDetectedDevices().isEmpty();
         adapter.submitList(snapshot.getDetectedDevices());

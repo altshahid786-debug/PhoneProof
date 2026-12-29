@@ -131,25 +131,26 @@ public final class AdbHostController {
                 postStatus(AdbSessionState.READING_TELEMETRY,
                         "Reading allowlisted device identity and battery health...", finalFp);
 
-                String manufacturer = clean(session, AdbCommandAllowlist.Operation.GET_MANUFACTURER);
-                String model = clean(session, AdbCommandAllowlist.Operation.GET_MODEL);
-                String codename = clean(session, AdbCommandAllowlist.Operation.GET_DEVICE_CODENAME);
-                String release = clean(session, AdbCommandAllowlist.Operation.GET_ANDROID_RELEASE);
-                String sdk = clean(session, AdbCommandAllowlist.Operation.GET_SDK_LEVEL);
-                String build = clean(session, AdbCommandAllowlist.Operation.GET_BUILD_DISPLAY);
-                String patch = clean(session, AdbCommandAllowlist.Operation.GET_SECURITY_PATCH);
-                String abi = clean(session, AdbCommandAllowlist.Operation.GET_CPU_ABI);
+                java.util.List<String> cmdErrors = new java.util.ArrayList<>();
+                String manufacturer = clean(session, AdbCommandAllowlist.Operation.GET_MANUFACTURER, cmdErrors);
+                String model = clean(session, AdbCommandAllowlist.Operation.GET_MODEL, cmdErrors);
+                String codename = clean(session, AdbCommandAllowlist.Operation.GET_DEVICE_CODENAME, cmdErrors);
+                String release = clean(session, AdbCommandAllowlist.Operation.GET_ANDROID_RELEASE, cmdErrors);
+                String sdk = clean(session, AdbCommandAllowlist.Operation.GET_SDK_LEVEL, cmdErrors);
+                String build = clean(session, AdbCommandAllowlist.Operation.GET_BUILD_DISPLAY, cmdErrors);
+                String patch = clean(session, AdbCommandAllowlist.Operation.GET_SECURITY_PATCH, cmdErrors);
+                String abi = clean(session, AdbCommandAllowlist.Operation.GET_CPU_ABI, cmdErrors);
 
-                String memRaw = raw(session, AdbCommandAllowlist.Operation.GET_MEMINFO);
-                String dfRaw = raw(session, AdbCommandAllowlist.Operation.GET_STORAGE_DATA);
-                String wmSizeRaw = raw(session, AdbCommandAllowlist.Operation.GET_DISPLAY_SIZE);
-                String wmDensityRaw = raw(session, AdbCommandAllowlist.Operation.GET_DISPLAY_DENSITY);
+                String memRaw = raw(session, AdbCommandAllowlist.Operation.GET_MEMINFO, cmdErrors);
+                String dfRaw = raw(session, AdbCommandAllowlist.Operation.GET_STORAGE_DATA, cmdErrors);
+                String wmSizeRaw = raw(session, AdbCommandAllowlist.Operation.GET_DISPLAY_SIZE, cmdErrors);
+                String wmDensityRaw = raw(session, AdbCommandAllowlist.Operation.GET_DISPLAY_DENSITY, cmdErrors);
 
-                String batRaw = raw(session, AdbCommandAllowlist.Operation.GET_BATTERY_DUMP);
-                String batPropsRaw = raw(session, AdbCommandAllowlist.Operation.GET_BATTERY_HEALTH_LIMITATIONS);
-                String sensorRaw = raw(session, AdbCommandAllowlist.Operation.GET_SENSOR_SERVICE_LIST);
-                String wifiRaw = raw(session, AdbCommandAllowlist.Operation.GET_WIFI_STATUS);
-                String btRaw = raw(session, AdbCommandAllowlist.Operation.GET_BLUETOOTH_STATUS);
+                String batRaw = raw(session, AdbCommandAllowlist.Operation.GET_BATTERY_DUMP, cmdErrors);
+                String batPropsRaw = raw(session, AdbCommandAllowlist.Operation.GET_BATTERY_HEALTH_LIMITATIONS, cmdErrors);
+                String sensorRaw = raw(session, AdbCommandAllowlist.Operation.GET_SENSOR_SERVICE_LIST, cmdErrors);
+                String wifiRaw = raw(session, AdbCommandAllowlist.Operation.GET_WIFI_STATUS, cmdErrors);
+                String btRaw = raw(session, AdbCommandAllowlist.Operation.GET_BLUETOOTH_STATUS, cmdErrors);
 
                 long now = System.currentTimeMillis();
                 BatteryHealthReport battery = BatteryHealthParser.parse(batRaw, batPropsRaw, now);
@@ -176,12 +177,15 @@ public final class AdbHostController {
                         battery,
                         sensors,
                         radios,
-                        now
+                        now,
+                        cmdErrors
                 );
                 snapshotLiveData.postValue(snapshot);
-                logEvent("ADB_TELEMETRY_READ", "Read-only device & battery health snapshot collected.");
+                logEvent("ADB_TELEMETRY_READ", "Read-only device & battery health snapshot collected (cmdErrors="
+                        + cmdErrors.size() + ").");
                 postStatus(AdbSessionState.AUTHORIZED,
                         "Telemetry collected (" + (model.isEmpty() ? "Android device" : model)
+                                + (cmdErrors.isEmpty() ? "" : ", " + cmdErrors.size() + " cmd error(s)")
                                 + "). " + battery.toCompactSummary(),
                         finalFp);
             } catch (AdbException ex) {
@@ -212,15 +216,26 @@ public final class AdbHostController {
         }
     }
 
-    private String clean(AdbProtocolSession session, AdbCommandAllowlist.Operation op) {
-        return DeviceInfoParser.cleanProp(raw(session, op));
+    private String clean(AdbProtocolSession session, AdbCommandAllowlist.Operation op,
+                         java.util.List<String> cmdErrors) {
+        return DeviceInfoParser.cleanProp(raw(session, op, cmdErrors));
     }
 
-    private String raw(AdbProtocolSession session, AdbCommandAllowlist.Operation op) {
+    private String raw(AdbProtocolSession session, AdbCommandAllowlist.Operation op,
+                       java.util.List<String> cmdErrors) {
         try {
             AdbCommandResult res = session.executeAllowlisted(op, IO_TIMEOUT_MS);
-            return res.isSuccess() ? res.getOutput() : "";
+            if (!res.isSuccess()) {
+                String err = op.name() + ": " + res.getErrorMessage();
+                cmdErrors.add(err);
+                logEvent("ADB_CMD_ERROR", err);
+                return "";
+            }
+            return res.getOutput();
         } catch (AdbException ex) {
+            String err = op.name() + ": " + ex.getMessage();
+            cmdErrors.add(err);
+            logEvent("ADB_CMD_ERROR", err);
             return "";
         }
     }

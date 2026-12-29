@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
@@ -12,6 +13,8 @@ import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,28 +26,33 @@ import androidx.lifecycle.MutableLiveData;
 import com.phoneproof.core.model.UsbConnectionState;
 import com.phoneproof.core.model.UsbErrorCode;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Dedicated Android USB Host connection engine for PhoneProof Phase 2.
+ * Dedicated Android USB Host connection engine for PhoneProof.
  *
  * Responsibilities:
  * - Detect USB Host capability on controller device.
  * - Register/unregister attach, detach, and permission receivers safely (API 33+/34+ compliant).
- * - Enumerate attached devices and classify descriptors honestly.
+ * - Enumerate attached devices and accessories honestly, logging raw probe diagnostics and errors.
  * - Request USB permission using an explicit mutable PendingIntent on API 31+/34+.
- * - Open a UsbDeviceConnection, claim the verified ADB interface (or selected interface) safely,
- *   confirm endpoint readiness, and close cleanly without crashing on disconnects or errors.
- *
- * Note: ADB wire protocol framing and RSA authorization belong to Phase 3 (not invoked here).
+ * - Open a UsbDeviceConnection, claim the verified ADB interface safely, confirm bulk IN/OUT
+ *   endpoint readiness, and close cleanly without crashing on disconnects or OEM exceptions.
  */
 public final class UsbConnectionEngine {
     public static final String ACTION_USB_PERMISSION = "com.phoneproof.action.USB_PERMISSION";
+    private static final int MAX_DIAGNOSTIC_LOG = 40;
+    private static final long ATTACH_SETTLE_DELAY_MS = 700L;
 
     public interface EventLogger {
         void onUsbEvent(String eventType, String summary);
@@ -54,9 +62,14 @@ public final class UsbConnectionEngine {
     private final UsbManager usbManager;
     private final UsbHostCapabilityChecker.CapabilityResult capability;
     private final ExecutorService usbExecutor;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<UsbConnectionSnapshot> snapshotLiveData = new MutableLiveData<>();
     @Nullable
     private final EventLogger eventLogger;
+
+    private final Object logLock = new Object();
+    private final Deque<String> diagnosticLog = new ArrayDeque<>();
+    private final SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm:ss", Locale.US);
 
     private boolean receiverRegistered = false;
     private final Object connectionLock = new Object();
@@ -66,6 +79,11 @@ public final class UsbConnectionEngine {
     private UsbInterface claimedInterface;
     @Nullable
     private String activeDeviceName;
+    private volatile boolean pendingAutoClaim = false;
+    @Nullable
+    private volatile UsbDevice lastAttachedExtra;
+    private volatile int lastAccessoryCount = 0;
+    private volatile String lastRawProbeSummary = "";
 
     private final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
         @Override
@@ -78,20 +96,25 @@ public final class UsbConnectionEngine {
                     intent, UsbManager.EXTRA_DEVICE, UsbDevice.class);
 
             if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(action)) {
+                appendLog("BROADCAST: USB_DEVICE_ATTACHED "
+                        + (device != null ? formatVidPid(device) + " (" + device.getDeviceName() + ")" : "(no EXTRA_DEVICE)"));
                 logEvent("USB_ATTACHED", device != null
                         ? "USB device attached: " + formatVidPid(device)
                         : "USB device attached.");
-                usbExecutor.execute(() -> scanDevicesInternal(
-                        device != null ? device.getDeviceName() : null,
-                        UsbConnectionState.RECONNECTING
-                ));
+                onAttachedIntent(device);
             } else if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(action)) {
+                appendLog("BROADCAST: USB_DEVICE_DETACHED "
+                        + (device != null ? formatVidPid(device) : "(no EXTRA_DEVICE)"));
                 logEvent("USB_DETACHED", device != null
                         ? "USB device detached: " + formatVidPid(device)
                         : "USB device detached.");
+                lastAttachedExtra = null;
+                pendingAutoClaim = false;
                 usbExecutor.execute(() -> handleDetachedInternal(device));
             } else if (ACTION_USB_PERMISSION.equals(action)) {
                 boolean granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false);
+                appendLog("BROADCAST: ACTION_USB_PERMISSION granted=" + granted
+                        + (device != null ? " device=" + formatVidPid(device) : " (no EXTRA_DEVICE)"));
                 handlePermissionResult(device, granted);
             }
         }
@@ -108,6 +131,10 @@ public final class UsbConnectionEngine {
             return t;
         });
 
+        appendLog("INIT: Controller " + Build.MANUFACTURER + " " + Build.MODEL
+                + " (Android " + Build.VERSION.RELEASE + ", API " + Build.VERSION.SDK_INT + ")");
+        appendLog("INIT: FEATURE_USB_HOST=" + capability.isSupported()
+                + ", UsbManager=" + (usbManager != null ? "OK" : "NULL"));
         emitInitialState();
     }
 
@@ -124,13 +151,20 @@ public final class UsbConnectionEngine {
             filter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
             filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
             filter.addAction(ACTION_USB_PERMISSION);
-            ContextCompat.registerReceiver(
-                    appContext,
-                    usbReceiver,
-                    filter,
-                    ContextCompat.RECEIVER_NOT_EXPORTED
-            );
-            receiverRegistered = true;
+            try {
+                ContextCompat.registerReceiver(
+                        appContext,
+                        usbReceiver,
+                        filter,
+                        ContextCompat.RECEIVER_NOT_EXPORTED
+                );
+                receiverRegistered = true;
+                appendLog("RECEIVER: Registered USB attach/detach/permission receiver.");
+            } catch (RuntimeException ex) {
+                receiverRegistered = false;
+                appendLog("ERROR: Failed to register USB receiver: " + safeMessage(ex));
+                logEvent("USB_RECEIVER_ERROR", "Receiver registration failed: " + safeMessage(ex));
+            }
         }
         scanDevices();
     }
@@ -153,7 +187,32 @@ public final class UsbConnectionEngine {
         usbExecutor.execute(() -> scanDevicesInternal(activeDeviceName, UsbConnectionState.DISCONNECTED));
     }
 
+    /**
+     * Handles an ACTION_USB_DEVICE_ATTACHED launch/newIntent, keeping EXTRA_DEVICE as a short-lived
+     * fallback when OEM UsbManager.getDeviceList() lags behind the attach broadcast, and scheduling
+     * one follow-up re-scan after USB enumeration settles.
+     */
+    public void onAttachedIntent(@Nullable UsbDevice device) {
+        if (device != null) {
+            lastAttachedExtra = device;
+            appendLog("INTENT: Received EXTRA_DEVICE " + formatVidPid(device) + " path=" + device.getDeviceName());
+        }
+        usbExecutor.execute(() -> scanDevicesInternal(
+                device != null ? device.getDeviceName() : null,
+                UsbConnectionState.RECONNECTING
+        ));
+        mainHandler.postDelayed(this::scanDevices, ATTACH_SETTLE_DELAY_MS);
+    }
+
     public void requestPermission(@NonNull String deviceName) {
+        requestPermissionInternal(deviceName, false);
+    }
+
+    public void requestPermissionAndAutoClaim(@NonNull String deviceName) {
+        requestPermissionInternal(deviceName, true);
+    }
+
+    private void requestPermissionInternal(@NonNull String deviceName, boolean autoClaimAfterGrant) {
         usbExecutor.execute(() -> {
             if (!capability.isSupported() || usbManager == null) {
                 emitUnsupported();
@@ -161,23 +220,30 @@ public final class UsbConnectionEngine {
             }
             UsbDevice device = findDeviceByName(deviceName);
             if (device == null) {
+                pendingAutoClaim = false;
+                appendLog("ERROR: requestPermission could not find device " + deviceName);
                 emitState(UsbConnectionState.DISCONNECTED, UsbErrorCode.DEVICE_DETACHED,
                         "Selected USB device is no longer connected. Reconnect and scan again.",
                         scanReportsInternal(), null, false, "");
                 return;
             }
             if (usbManager.hasPermission(device)) {
+                appendLog("PERM: Already granted for " + formatVidPid(device));
                 logEvent("USB_PERMISSION_ALREADY_GRANTED", "USB permission already granted for " + formatVidPid(device));
-                scanDevicesInternal(deviceName, UsbConnectionState.CONNECTED_ADB_INTERFACE_READY);
+                if (autoClaimAfterGrant) {
+                    verifyAndClaimAdbInterfaceInternal(deviceName);
+                } else {
+                    scanDevicesInternal(deviceName, UsbConnectionState.CONNECTED_ADB_INTERFACE_READY);
+                }
                 return;
             }
 
             try {
+                pendingAutoClaim = autoClaimAfterGrant;
                 Intent permissionIntent = new Intent(ACTION_USB_PERMISSION);
                 permissionIntent.setPackage(appContext.getPackageName());
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Required so Android UsbManager can attach EXTRA_DEVICE & EXTRA_PERMISSION_GRANTED
                     flags |= PendingIntent.FLAG_MUTABLE;
                 }
                 PendingIntent pendingIntent = PendingIntent.getBroadcast(
@@ -189,13 +255,16 @@ public final class UsbConnectionEngine {
                 activeDeviceName = deviceName;
                 List<UsbDeviceReport> reports = scanReportsInternal();
                 UsbDeviceReport selected = findReportByName(reports, deviceName);
+                appendLog("PERM: Requesting USB permission for " + formatVidPid(device) + " autoClaim=" + autoClaimAfterGrant);
                 logEvent("USB_PERMISSION_REQUESTED", "Requested USB permission for " + formatVidPid(device));
                 emitState(UsbConnectionState.PERMISSION_REQUESTED, UsbErrorCode.NONE,
                         "Waiting for USB permission prompt confirmation on the controller device.",
                         reports, selected, false, "");
                 usbManager.requestPermission(device, pendingIntent);
             } catch (SecurityException | IllegalArgumentException ex) {
-                logEvent("USB_PERMISSION_ERROR", "Permission request failed: " + ex.getMessage());
+                pendingAutoClaim = false;
+                appendLog("ERROR: Permission request threw " + ex.getClass().getSimpleName() + ": " + safeMessage(ex));
+                logEvent("USB_PERMISSION_ERROR", "Permission request failed: " + safeMessage(ex));
                 emitState(UsbConnectionState.ERROR, UsbErrorCode.SECURITY_EXCEPTION,
                         "Could not request USB permission: " + safeMessage(ex),
                         scanReportsInternal(), null, false, "");
@@ -204,113 +273,144 @@ public final class UsbConnectionEngine {
     }
 
     /**
-     * Phase 2 verification action: safely opens the authorized USB device, locates the ADB
-     * interface (with bulk IN/OUT endpoints), claims and releases/retains verification cleanly.
+     * Safely opens the authorized USB device, locates the ADB interface (with bulk IN/OUT endpoints),
+     * claims it, and verifies endpoint readiness.
      */
     public void verifyAndClaimAdbInterface(@NonNull String deviceName) {
-        usbExecutor.execute(() -> {
-            if (!capability.isSupported() || usbManager == null) {
-                emitUnsupported();
-                return;
-            }
-            closeActiveConnectionSafely();
-            UsbDevice device = findDeviceByName(deviceName);
-            List<UsbDeviceReport> reports = scanReportsInternal();
-            if (device == null) {
-                emitState(UsbConnectionState.DISCONNECTED, UsbErrorCode.DEVICE_DETACHED,
-                        UsbErrorCode.DEVICE_DETACHED.getDefaultMessage(),
-                        reports, null, false, "");
-                return;
-            }
+        usbExecutor.execute(() -> verifyAndClaimAdbInterfaceInternal(deviceName));
+    }
 
-            UsbDeviceReport report = findReportByName(reports, deviceName);
-            if (!usbManager.hasPermission(device)) {
-                emitState(UsbConnectionState.DEVICE_DETECTED_NEEDS_PERMISSION, UsbErrorCode.PERMISSION_DENIED,
-                        "USB permission is required before opening the device interface.",
-                        reports, report, false, "");
-                return;
-            }
-            if (report == null || !report.getClassification().isAdbInterfacePresent()) {
-                emitState(UsbConnectionState.CONNECTED_NO_ADB_INTERFACE, UsbErrorCode.NO_ADB_INTERFACE,
-                        UsbErrorCode.NO_ADB_INTERFACE.getDefaultMessage(),
-                        reports, report, false, "");
-                return;
-            }
-            if (!report.getClassification().isAdbEndpointsValid()) {
-                emitState(UsbConnectionState.ERROR, UsbErrorCode.NO_BULK_ENDPOINTS,
-                        UsbErrorCode.NO_BULK_ENDPOINTS.getDefaultMessage(),
-                        reports, report, false, "");
-                return;
-            }
+    private void verifyAndClaimAdbInterfaceInternal(@NonNull String deviceName) {
+        if (!capability.isSupported() || usbManager == null) {
+            emitUnsupported();
+            return;
+        }
+        closeActiveConnectionSafely();
+        UsbDevice device = findDeviceByName(deviceName);
+        List<UsbDeviceReport> reports = scanReportsInternal();
+        if (device == null) {
+            appendLog("ERROR: verifyAndClaim could not find device " + deviceName);
+            emitState(UsbConnectionState.DISCONNECTED, UsbErrorCode.DEVICE_DETACHED,
+                    UsbErrorCode.DEVICE_DETACHED.getDefaultMessage(),
+                    reports, null, false, "");
+            return;
+        }
 
-            emitState(UsbConnectionState.OPENING, UsbErrorCode.NONE,
-                    "Opening USB device connection and verifying ADB interface claim...",
+        UsbDeviceReport report = findReportByName(reports, deviceName);
+        if (!usbManager.hasPermission(device)) {
+            appendLog("PERM: Missing permission before claiming " + formatVidPid(device));
+            emitState(UsbConnectionState.DEVICE_DETECTED_NEEDS_PERMISSION, UsbErrorCode.PERMISSION_DENIED,
+                    "USB permission is required before opening the device interface.",
                     reports, report, false, "");
+            return;
+        }
+        if (report == null || !report.getClassification().isAdbInterfacePresent()) {
+            appendLog("WARN: No ADB interface (0xFF/0x42/0x01) on " + formatVidPid(device));
+            emitState(UsbConnectionState.CONNECTED_NO_ADB_INTERFACE, UsbErrorCode.NO_ADB_INTERFACE,
+                    report != null ? report.getClassification().getSummary()
+                            : UsbErrorCode.NO_ADB_INTERFACE.getDefaultMessage(),
+                    reports, report, false, "");
+            return;
+        }
+        if (!report.getClassification().isAdbEndpointsValid()) {
+            appendLog("ERROR: ADB interface missing bulk IN/OUT endpoints on " + formatVidPid(device));
+            emitState(UsbConnectionState.ERROR, UsbErrorCode.NO_BULK_ENDPOINTS,
+                    UsbErrorCode.NO_BULK_ENDPOINTS.getDefaultMessage(),
+                    reports, report, false, "");
+            return;
+        }
 
-            UsbInterface targetInterface = findAdbInterface(device, report.getClassification().getAdbInterfaceId());
-            if (targetInterface == null) {
-                emitState(UsbConnectionState.ERROR, UsbErrorCode.INTERFACE_NOT_FOUND,
-                        UsbErrorCode.INTERFACE_NOT_FOUND.getDefaultMessage(),
+        emitState(UsbConnectionState.OPENING, UsbErrorCode.NONE,
+                "Opening USB device connection and claiming ADB interface...",
+                reports, report, false, "");
+
+        UsbInterface targetInterface = findAdbInterface(device, report.getClassification().getAdbInterfaceId());
+        if (targetInterface == null) {
+            appendLog("ERROR: findAdbInterface returned null for " + formatVidPid(device));
+            emitState(UsbConnectionState.ERROR, UsbErrorCode.INTERFACE_NOT_FOUND,
+                    UsbErrorCode.INTERFACE_NOT_FOUND.getDefaultMessage(),
+                    reports, report, false, "");
+            return;
+        }
+
+        UsbDeviceConnection connection = null;
+        try {
+            connection = usbManager.openDevice(device);
+            if (connection == null) {
+                appendLog("ERROR: usbManager.openDevice returned null for " + formatVidPid(device));
+                logEvent("USB_OPEN_FAILED", "openDevice returned null for " + formatVidPid(device));
+                emitState(UsbConnectionState.ERROR, UsbErrorCode.OPEN_FAILED,
+                        UsbErrorCode.OPEN_FAILED.getDefaultMessage(),
                         reports, report, false, "");
                 return;
             }
 
-            UsbDeviceConnection connection = null;
-            try {
-                connection = usbManager.openDevice(device);
-                if (connection == null) {
-                    logEvent("USB_OPEN_FAILED", "openDevice returned null for " + formatVidPid(device));
-                    emitState(UsbConnectionState.ERROR, UsbErrorCode.OPEN_FAILED,
-                            UsbErrorCode.OPEN_FAILED.getDefaultMessage(),
-                            reports, report, false, "");
-                    return;
-                }
-
-                boolean claimed = connection.claimInterface(targetInterface, true);
-                if (!claimed) {
-                    connection.close();
-                    logEvent("USB_CLAIM_FAILED", "claimInterface returned false for " + formatVidPid(device));
-                    emitState(UsbConnectionState.ERROR, UsbErrorCode.CLAIM_INTERFACE_FAILED,
-                            UsbErrorCode.CLAIM_INTERFACE_FAILED.getDefaultMessage(),
-                            reports, report, false, "");
-                    return;
-                }
-
-                synchronized (connectionLock) {
-                    activeConnection = connection;
-                    claimedInterface = targetInterface;
-                    activeDeviceName = deviceName;
-                }
-
-                String claimDetail = "Opened " + report.getFormattedVidPid()
-                        + ", claimed interface #" + targetInterface.getId()
-                        + " (class 0xFF / subclass 0x42 / protocol 0x01, bulk IN+OUT verified). "
-                        + "No ADB commands were sent (Phase 3 transport pending hardware validation).";
-                logEvent("USB_INTERFACE_CLAIMED", claimDetail);
-                emitState(UsbConnectionState.INTERFACE_CLAIMED, UsbErrorCode.NONE,
-                        "Phase 2 USB interface claim verified. Ready to proceed to Phase 3 ADB transport.",
-                        reports, report, true, claimDetail);
-            } catch (SecurityException ex) {
-                closeQuietly(connection);
-                logEvent("USB_SECURITY_ERROR", "SecurityException opening device: " + ex.getMessage());
-                emitState(UsbConnectionState.ERROR, UsbErrorCode.SECURITY_EXCEPTION,
-                        UsbErrorCode.SECURITY_EXCEPTION.getDefaultMessage(),
+            boolean claimed = connection.claimInterface(targetInterface, true);
+            if (!claimed) {
+                connection.close();
+                appendLog("ERROR: claimInterface returned false for IF #" + targetInterface.getId());
+                logEvent("USB_CLAIM_FAILED", "claimInterface returned false for " + formatVidPid(device));
+                emitState(UsbConnectionState.ERROR, UsbErrorCode.CLAIM_INTERFACE_FAILED,
+                        UsbErrorCode.CLAIM_INTERFACE_FAILED.getDefaultMessage(),
                         reports, report, false, "");
-            } catch (RuntimeException ex) {
-                closeQuietly(connection);
-                logEvent("USB_UNEXPECTED_ERROR", "Unexpected USB error: " + safeMessage(ex));
-                emitState(UsbConnectionState.ERROR, UsbErrorCode.UNEXPECTED_ERROR,
-                        "USB error: " + safeMessage(ex),
-                        reports, report, false, "");
+                return;
             }
-        });
+
+            synchronized (connectionLock) {
+                activeConnection = connection;
+                claimedInterface = targetInterface;
+                activeDeviceName = deviceName;
+            }
+
+            String claimDetail = "Opened " + report.getFormattedVidPid()
+                    + ", claimed interface #" + targetInterface.getId()
+                    + " (0xFF/0x42/0x01, bulk IN+OUT verified). Ready for ADB handshake.";
+            appendLog("CLAIM: OK — " + claimDetail);
+            logEvent("USB_INTERFACE_CLAIMED", claimDetail);
+            emitState(UsbConnectionState.INTERFACE_CLAIMED, UsbErrorCode.NONE,
+                    "USB ADB interface claimed and ready for read-only ADB handshake.",
+                    reports, report, true, claimDetail);
+        } catch (SecurityException ex) {
+            closeQuietly(connection);
+            appendLog("ERROR: SecurityException opening device: " + safeMessage(ex));
+            logEvent("USB_SECURITY_ERROR", "SecurityException opening device: " + safeMessage(ex));
+            emitState(UsbConnectionState.ERROR, UsbErrorCode.SECURITY_EXCEPTION,
+                    UsbErrorCode.SECURITY_EXCEPTION.getDefaultMessage(),
+                    reports, report, false, "");
+        } catch (RuntimeException ex) {
+            closeQuietly(connection);
+            appendLog("ERROR: Unexpected error claiming device: " + safeMessage(ex));
+            logEvent("USB_UNEXPECTED_ERROR", "Unexpected USB error: " + safeMessage(ex));
+            emitState(UsbConnectionState.ERROR, UsbErrorCode.UNEXPECTED_ERROR,
+                    "USB error: " + safeMessage(ex),
+                    reports, report, false, "");
+        }
     }
 
     public void releaseConnection() {
         usbExecutor.execute(() -> {
+            pendingAutoClaim = false;
             closeActiveConnectionSafely();
+            appendLog("RELEASE: Released active USB connection.");
             scanDevicesInternal(activeDeviceName, UsbConnectionState.DISCONNECTED);
         });
+    }
+
+    public void clearPendingAutoClaim() {
+        pendingAutoClaim = false;
+    }
+
+    public String getDiagnosticLogText() {
+        synchronized (logLock) {
+            StringBuilder sb = new StringBuilder();
+            for (String line : diagnosticLog) {
+                if (sb.length() > 0) {
+                    sb.append('\n');
+                }
+                sb.append(line);
+            }
+            return sb.toString();
+        }
     }
 
     /**
@@ -357,10 +457,14 @@ public final class UsbConnectionEngine {
     private void handlePermissionResult(@Nullable UsbDevice device, boolean granted) {
         usbExecutor.execute(() -> {
             String targetName = device != null ? device.getDeviceName() : activeDeviceName;
+            boolean shouldAutoClaim = pendingAutoClaim;
+            pendingAutoClaim = false;
+
             List<UsbDeviceReport> reports = scanReportsInternal();
             UsbDeviceReport report = targetName != null ? findReportByName(reports, targetName) : null;
 
             if (!granted) {
+                appendLog("PERM: User DENIED USB permission.");
                 logEvent("USB_PERMISSION_DENIED", device != null
                         ? "USB permission denied for " + formatVidPid(device)
                         : "USB permission denied.");
@@ -370,10 +474,16 @@ public final class UsbConnectionEngine {
                 return;
             }
 
+            appendLog("PERM: User GRANTED USB permission.");
             logEvent("USB_PERMISSION_GRANTED", device != null
                     ? "USB permission granted for " + formatVidPid(device)
                     : "USB permission granted.");
-            scanDevicesInternal(targetName, UsbConnectionState.CONNECTED_ADB_INTERFACE_READY);
+            if (shouldAutoClaim && targetName != null
+                    && report != null && report.getClassification().isAdbReady()) {
+                verifyAndClaimAdbInterfaceInternal(targetName);
+            } else {
+                scanDevicesInternal(targetName, UsbConnectionState.CONNECTED_ADB_INTERFACE_READY);
+            }
         });
     }
 
@@ -404,9 +514,17 @@ public final class UsbConnectionEngine {
         if (reports.isEmpty()) {
             closeActiveConnectionSafely();
             activeDeviceName = null;
-            emitState(UsbConnectionState.DISCONNECTED, UsbErrorCode.CHARGING_ONLY_OR_NON_DATA,
-                    UsbErrorCode.CHARGING_ONLY_OR_NON_DATA.getDefaultMessage(),
-                    reports, null, false, "");
+            if (lastAccessoryCount > 0) {
+                emitState(UsbConnectionState.DISCONNECTED, UsbErrorCode.CHARGING_ONLY_OR_NON_DATA,
+                        "USB role appears inverted: getDeviceList()=0 but getAccessoryList()="
+                                + lastAccessoryCount
+                                + ". The other phone may be acting as Host. Re-plug the USB-C cable flipped or change USB Control to 'This device'.",
+                        reports, null, false, "");
+            } else {
+                emitState(UsbConnectionState.DISCONNECTED, UsbErrorCode.CHARGING_ONLY_OR_NON_DATA,
+                        "No USB host devices found (devices=0, accessories=0). Check: (1) cable supports data (D+/D-), (2) enable OTG toggle in Settings on OPPO/Realme/OnePlus/Vivo/Xiaomi, (3) swap USB-C cable ends if the other phone is acting as Host, (4) unlock target phone & select File Transfer/PTP.",
+                        reports, null, false, "");
+            }
             return;
         }
 
@@ -414,7 +532,6 @@ public final class UsbConnectionEngine {
                 ? findReportByName(reports, preferredDeviceName)
                 : null;
         if (selected == null) {
-            // Prefer a device exposing an ADB interface when multiple USB devices exist (e.g., hub + phone)
             for (UsbDeviceReport r : reports) {
                 if (r.getClassification().isAdbInterfacePresent()) {
                     selected = r;
@@ -445,11 +562,12 @@ public final class UsbConnectionEngine {
 
         if (!selected.getDescriptor().hasPermission()) {
             emitState(UsbConnectionState.DEVICE_DETECTED_NEEDS_PERMISSION, UsbErrorCode.NONE,
-                    "USB device detected. Grant USB permission to inspect interfaces and run connection checks.",
+                    "USB device detected (" + selected.getFormattedVidPid()
+                            + "). Grant USB permission to inspect interfaces and run diagnostics.",
                     reports, selected, false, "");
         } else if (selected.getClassification().isAdbReady()) {
             emitState(UsbConnectionState.CONNECTED_ADB_INTERFACE_READY, UsbErrorCode.NONE,
-                    "Permission granted and ADB interface detected. Tap Verify Interface Claim to complete Phase 2 check.",
+                    "Permission granted and ADB interface ready (" + selected.getFormattedVidPid() + ").",
                     reports, selected, false, "");
         } else if (selected.getClassification().isAdbInterfacePresent()) {
             emitState(UsbConnectionState.ERROR, UsbErrorCode.NO_BULK_ENDPOINTS,
@@ -465,30 +583,70 @@ public final class UsbConnectionEngine {
     private List<UsbDeviceReport> scanReportsInternal() {
         List<UsbDeviceReport> list = new ArrayList<>();
         if (usbManager == null) {
+            lastAccessoryCount = 0;
+            lastRawProbeSummary = "UsbManager=null";
             return list;
         }
-        Map<String, UsbDevice> devices;
+
+        int deviceMapSize = 0;
+        Map<String, UsbDevice> devices = new HashMap<>();
+        String deviceListErr = "";
         try {
-            devices = usbManager.getDeviceList();
+            Map<String, UsbDevice> raw = usbManager.getDeviceList();
+            if (raw != null) {
+                devices.putAll(raw);
+                deviceMapSize = devices.size();
+            }
         } catch (RuntimeException ex) {
-            return list;
+            deviceListErr = ex.getClass().getSimpleName() + ": " + safeMessage(ex);
+            appendLog("ERROR: getDeviceList() threw " + deviceListErr);
         }
-        if (devices == null || devices.isEmpty()) {
-            return list;
+
+        int accCount = 0;
+        String accErr = "";
+        try {
+            UsbAccessory[] acc = usbManager.getAccessoryList();
+            accCount = acc == null ? 0 : acc.length;
+        } catch (RuntimeException ex) {
+            accErr = ex.getClass().getSimpleName() + ": " + safeMessage(ex);
+            appendLog("WARN: getAccessoryList() threw " + accErr);
         }
-        for (UsbDevice device : new HashMap<>(devices).values()) {
+        lastAccessoryCount = accCount;
+
+        // If getDeviceList() lagged behind USB_DEVICE_ATTACHED, check fallback EXTRA_DEVICE briefly
+        UsbDevice attached = lastAttachedExtra;
+        if (devices.isEmpty() && attached != null) {
+            appendLog("FALLBACK: Using EXTRA_DEVICE " + formatVidPid(attached) + " (getDeviceList was empty)");
+            devices.put(attached.getDeviceName(), attached);
+        }
+
+        lastRawProbeSummary = "devices=" + deviceMapSize + ", accessories=" + accCount
+                + (deviceListErr.isEmpty() ? "" : ", devErr=" + deviceListErr)
+                + (accErr.isEmpty() ? "" : ", accErr=" + accErr);
+        appendLog("SCAN: " + lastRawProbeSummary);
+
+        for (UsbDevice device : devices.values()) {
             if (device == null) {
                 continue;
             }
-            boolean hasPerm = false;
             try {
-                hasPerm = usbManager.hasPermission(device);
-            } catch (RuntimeException ignored) {
-                hasPerm = false;
+                boolean hasPerm = false;
+                try {
+                    hasPerm = usbManager.hasPermission(device);
+                } catch (RuntimeException ex) {
+                    appendLog("WARN: hasPermission failed for " + formatVidPid(device) + ": " + safeMessage(ex));
+                }
+                UsbDescriptorSnapshot snapshot = UsbDeviceMapper.toSnapshot(device, hasPerm);
+                UsbDeviceClassifier.Classification classification = UsbDeviceClassifier.classify(snapshot);
+                UsbDeviceReport report = new UsbDeviceReport(snapshot, classification);
+                list.add(report);
+                appendLog("FOUND: " + report.getFormattedVidPid() + " " + classification.getVendorHint()
+                        + " ifaces=" + snapshot.getInterfaces().size()
+                        + " perm=" + hasPerm
+                        + " adbReady=" + classification.isAdbReady());
+            } catch (RuntimeException ex) {
+                appendLog("ERROR: Failed to inspect USB device: " + safeMessage(ex));
             }
-            UsbDescriptorSnapshot snapshot = UsbDeviceMapper.toSnapshot(device, hasPerm);
-            UsbDeviceClassifier.Classification classification = UsbDeviceClassifier.classify(snapshot);
-            list.add(new UsbDeviceReport(snapshot, classification));
         }
         return list;
     }
@@ -498,8 +656,19 @@ public final class UsbConnectionEngine {
         if (usbManager == null || deviceName == null) {
             return null;
         }
-        Map<String, UsbDevice> devices = usbManager.getDeviceList();
-        return devices == null ? null : devices.get(deviceName);
+        try {
+            Map<String, UsbDevice> devices = usbManager.getDeviceList();
+            if (devices != null && devices.containsKey(deviceName)) {
+                return devices.get(deviceName);
+            }
+        } catch (RuntimeException ex) {
+            appendLog("ERROR: findDeviceByName threw " + safeMessage(ex));
+        }
+        UsbDevice fallback = lastAttachedExtra;
+        if (fallback != null && deviceName.equals(fallback.getDeviceName())) {
+            return fallback;
+        }
+        return null;
     }
 
     @Nullable
@@ -515,6 +684,7 @@ public final class UsbConnectionEngine {
     @Nullable
     private UsbInterface findAdbInterface(UsbDevice device, int expectedId) {
         int count = device.getInterfaceCount();
+        UsbInterface fallback = null;
         for (int i = 0; i < count; i++) {
             UsbInterface iface = device.getInterface(i);
             if (iface == null) {
@@ -522,12 +692,30 @@ public final class UsbConnectionEngine {
             }
             if (iface.getInterfaceClass() == 0xFF
                     && iface.getInterfaceSubclass() == 0x42
-                    && iface.getInterfaceProtocol() == 0x01
-                    && (expectedId < 0 || iface.getId() == expectedId)) {
-                return iface;
+                    && iface.getInterfaceProtocol() == 0x01) {
+                boolean hasIn = false;
+                boolean hasOut = false;
+                for (int e = 0; e < iface.getEndpointCount(); e++) {
+                    UsbEndpoint ep = iface.getEndpoint(e);
+                    if (ep != null && ep.getType() == UsbConstants.USB_ENDPOINT_XFER_BULK) {
+                        if (ep.getDirection() == UsbConstants.USB_DIR_IN) {
+                            hasIn = true;
+                        } else if (ep.getDirection() == UsbConstants.USB_DIR_OUT) {
+                            hasOut = true;
+                        }
+                    }
+                }
+                if (hasIn && hasOut) {
+                    if (expectedId < 0 || iface.getId() == expectedId) {
+                        return iface;
+                    }
+                    if (fallback == null) {
+                        fallback = iface;
+                    }
+                }
             }
         }
-        return null;
+        return fallback;
     }
 
     private void closeActiveConnectionSafely() {
@@ -566,7 +754,7 @@ public final class UsbConnectionEngine {
             emitUnsupported();
         } else {
             emitState(UsbConnectionState.DISCONNECTED, UsbErrorCode.NONE,
-                    "Tap Scan USB Devices or attach a smartphone via a data-capable USB cable / OTG adapter.",
+                    "Tap Run Full Sweep or attach a smartphone via a data-capable USB cable / OTG adapter.",
                     new ArrayList<>(), null, false, "");
         }
     }
@@ -575,6 +763,7 @@ public final class UsbConnectionEngine {
         UsbErrorCode code = usbManager == null
                 ? UsbErrorCode.USB_MANAGER_UNAVAILABLE
                 : UsbErrorCode.HOST_MODE_UNSUPPORTED;
+        appendLog("ERROR: USB Host unsupported (" + code.name() + "): " + capability.getDetail());
         emitState(UsbConnectionState.USB_HOST_UNSUPPORTED, code,
                 capability.getDetail(), new ArrayList<>(), null, false, "");
     }
@@ -588,6 +777,10 @@ public final class UsbConnectionEngine {
             boolean claimVerified,
             String claimDetail
     ) {
+        List<String> logCopy;
+        synchronized (logLock) {
+            logCopy = new ArrayList<>(diagnosticLog);
+        }
         snapshotLiveData.postValue(new UsbConnectionSnapshot(
                 capability.isSupported(),
                 capability.getDetail(),
@@ -598,8 +791,25 @@ public final class UsbConnectionEngine {
                 active,
                 claimVerified,
                 claimDetail,
-                System.currentTimeMillis()
+                System.currentTimeMillis(),
+                lastAccessoryCount,
+                lastRawProbeSummary,
+                logCopy
         ));
+    }
+
+    private void appendLog(String message) {
+        String stamp;
+        synchronized (timeFmt) {
+            stamp = timeFmt.format(new Date());
+        }
+        String line = "[" + stamp + "] " + message;
+        synchronized (logLock) {
+            while (diagnosticLog.size() >= MAX_DIAGNOSTIC_LOG) {
+                diagnosticLog.pollFirst();
+            }
+            diagnosticLog.addLast(line);
+        }
     }
 
     private void logEvent(String type, String summary) {

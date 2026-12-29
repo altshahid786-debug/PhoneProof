@@ -25,6 +25,7 @@ public final class AdbDiagnosticSnapshot {
     private final ConnectivityAndSensorParser.SensorSummary sensorSummary;
     private final ConnectivityAndSensorParser.RadioStatus radioStatus;
     private final long collectedAtMs;
+    private final java.util.List<String> commandErrors;
 
     public AdbDiagnosticSnapshot(
             String deviceBanner,
@@ -46,6 +47,33 @@ public final class AdbDiagnosticSnapshot {
             ConnectivityAndSensorParser.RadioStatus radioStatus,
             long collectedAtMs
     ) {
+        this(deviceBanner, keyFingerprint, manufacturer, model, codename, androidVersion, sdkLevel,
+                buildDisplay, securityPatch, cpuAbi, ramSummary, storageSummary, displaySize,
+                displayDensity, batteryHealth, sensorSummary, radioStatus, collectedAtMs,
+                java.util.Collections.emptyList());
+    }
+
+    public AdbDiagnosticSnapshot(
+            String deviceBanner,
+            String keyFingerprint,
+            String manufacturer,
+            String model,
+            String codename,
+            String androidVersion,
+            String sdkLevel,
+            String buildDisplay,
+            String securityPatch,
+            String cpuAbi,
+            String ramSummary,
+            String storageSummary,
+            String displaySize,
+            String displayDensity,
+            BatteryHealthReport batteryHealth,
+            ConnectivityAndSensorParser.SensorSummary sensorSummary,
+            ConnectivityAndSensorParser.RadioStatus radioStatus,
+            long collectedAtMs,
+            java.util.List<String> commandErrors
+    ) {
         this.deviceBanner = nonNull(deviceBanner);
         this.keyFingerprint = nonNull(keyFingerprint);
         this.manufacturer = nonNull(manufacturer);
@@ -64,6 +92,9 @@ public final class AdbDiagnosticSnapshot {
         this.sensorSummary = sensorSummary;
         this.radioStatus = radioStatus;
         this.collectedAtMs = collectedAtMs;
+        this.commandErrors = commandErrors == null
+                ? java.util.Collections.emptyList()
+                : java.util.Collections.unmodifiableList(commandErrors);
     }
 
     private static String nonNull(String s) {
@@ -140,5 +171,9 @@ public final class AdbDiagnosticSnapshot {
 
     public long getCollectedAtMs() {
         return collectedAtMs;
+    }
+
+    public java.util.List<String> getCommandErrors() {
+        return commandErrors;
     }
 }

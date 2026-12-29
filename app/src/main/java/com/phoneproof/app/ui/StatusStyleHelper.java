@@ -8,6 +8,7 @@ import androidx.annotation.ColorRes;
 import androidx.core.content.ContextCompat;
 
 import com.phoneproof.app.R;
+import com.phoneproof.core.adb.model.AdbSessionState;
 import com.phoneproof.core.model.InspectionStatus;
 import com.phoneproof.core.model.TestStatus;
 import com.phoneproof.core.model.UsbConnectionState;
@@ -101,6 +102,32 @@ public final class StatusStyleHelper {
                 break;
             case OPENING:
                 setPill(view, ctx, R.color.pp_status_info, R.color.pp_status_info_bg);
+                break;
+            default:
+                setPill(view, ctx, R.color.pp_status_muted, R.color.pp_status_muted_bg);
+                break;
+        }
+    }
+
+    public static void applyAdbState(TextView view, AdbSessionState state) {
+        Context ctx = view.getContext();
+        view.setText(state.getDisplayLabel());
+        switch (state) {
+            case AUTHORIZED:
+                setPill(view, ctx, R.color.pp_status_pass, R.color.pp_status_pass_bg);
+                break;
+            case CONNECTING:
+            case AUTH_SIGNING:
+            case READING_TELEMETRY:
+                setPill(view, ctx, R.color.pp_status_info, R.color.pp_status_info_bg);
+                break;
+            case AWAITING_OWNER_APPROVAL:
+                setPill(view, ctx, R.color.pp_status_warning, R.color.pp_status_warning_bg);
+                break;
+            case AUTH_REJECTED:
+            case TIMEOUT:
+            case ERROR:
+                setPill(view, ctx, R.color.pp_status_fail, R.color.pp_status_fail_bg);
                 break;
             default:
                 setPill(view, ctx, R.color.pp_status_muted, R.color.pp_status_muted_bg);

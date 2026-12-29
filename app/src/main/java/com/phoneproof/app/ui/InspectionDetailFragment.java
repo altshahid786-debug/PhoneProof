@@ -13,6 +13,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.phoneproof.app.PhoneProofViewModel;
 import com.phoneproof.app.R;
@@ -68,6 +69,34 @@ public class InspectionDetailFragment extends Fragment {
             viewModel.updateInspectionStatus(inspectionId, InspectionStatus.COMPLETED,
                     "Session marked completed by technician.");
             Snackbar.make(v, "Inspection session marked Completed.", Snackbar.LENGTH_SHORT).show();
+        });
+
+        binding.btnExportJsonV1.setOnClickListener(v -> {
+            binding.btnExportJsonV1.setEnabled(false);
+            viewModel.exportInspectionBundleV1(
+                    inspectionId,
+                    result -> requireActivity().runOnUiThread(() -> {
+                        if (!isAdded() || binding == null) {
+                            return;
+                        }
+                        binding.btnExportJsonV1.setEnabled(true);
+                        new MaterialAlertDialogBuilder(requireContext())
+                                .setTitle("v1.0.0 JSON Bundle Exported")
+                                .setMessage("File: " + result.getFile().getAbsolutePath()
+                                        + "\nTests: " + result.getResultCount()
+                                        + "\nSHA-256: " + result.getSha256Hex()
+                                        + "\n\nPreview:\n" + result.getJsonPreview())
+                                .setPositiveButton("OK", null)
+                                .show();
+                    }),
+                    error -> requireActivity().runOnUiThread(() -> {
+                        if (!isAdded() || binding == null) {
+                            return;
+                        }
+                        binding.btnExportJsonV1.setEnabled(true);
+                        Snackbar.make(requireView(), "Export failed: " + error, Snackbar.LENGTH_LONG).show();
+                    })
+            );
         });
 
         viewModel.observeInspection(inspectionId).observe(getViewLifecycleOwner(), entity -> {

@@ -21,6 +21,9 @@ public interface TestResultDao {
     @Query("SELECT * FROM test_results WHERE inspection_id = :inspectionId ORDER BY category, test_name")
     LiveData<List<TestResultEntity>> observeForInspection(String inspectionId);
 
+    @Query("SELECT * FROM test_results WHERE inspection_id = :inspectionId ORDER BY category, test_name")
+    List<TestResultEntity> getForInspectionSync(String inspectionId);
+
     @Query("SELECT COUNT(*) FROM test_results WHERE status = 'FAIL'")
     LiveData<Integer> observeTotalFailedCount();
 

@@ -4,6 +4,7 @@ import android.content.Context;
 
 import androidx.annotation.NonNull;
 
+import com.phoneproof.core.adb.AdbHostController;
 import com.phoneproof.core.database.PhoneProofDatabase;
 import com.phoneproof.core.database.repository.InspectionRepository;
 import com.phoneproof.core.database.repository.SettingsRepository;
@@ -18,6 +19,7 @@ public final class AppContainer {
     private final InspectionRepository inspectionRepository;
     private final SettingsRepository settingsRepository;
     private final UsbConnectionEngine usbConnectionEngine;
+    private final AdbHostController adbHostController;
     private final AppPreferences appPreferences;
 
     public AppContainer(@NonNull Context appContext) {
@@ -27,6 +29,14 @@ public final class AppContainer {
         this.inspectionRepository = new InspectionRepository(database);
         this.settingsRepository = new SettingsRepository(database);
         this.usbConnectionEngine = new UsbConnectionEngine(
+                appContext,
+                (eventType, summary) -> inspectionRepository.recordSystemAuditEvent(
+                        appPreferences.getActiveInspectionId(),
+                        eventType,
+                        summary
+                )
+        );
+        this.adbHostController = new AdbHostController(
                 appContext,
                 (eventType, summary) -> inspectionRepository.recordSystemAuditEvent(
                         appPreferences.getActiveInspectionId(),
@@ -51,6 +61,10 @@ public final class AppContainer {
 
     public UsbConnectionEngine getUsbConnectionEngine() {
         return usbConnectionEngine;
+    }
+
+    public AdbHostController getAdbHostController() {
+        return adbHostController;
     }
 
     public AppPreferences getAppPreferences() {

@@ -5,8 +5,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
+import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.os.Build;
@@ -309,6 +311,42 @@ public final class UsbConnectionEngine {
             closeActiveConnectionSafely();
             scanDevicesInternal(activeDeviceName, UsbConnectionState.DISCONNECTED);
         });
+    }
+
+    /**
+     * Returns a borrowed handle to the currently claimed ADB interface and bulk IN/OUT endpoints,
+     * or null if no ADB interface is claimed.
+     */
+    @Nullable
+    public UsbClaimedChannel getClaimedAdbChannel() {
+        synchronized (connectionLock) {
+            if (activeConnection == null || claimedInterface == null || activeDeviceName == null) {
+                return null;
+            }
+            UsbEndpoint bulkIn = null;
+            UsbEndpoint bulkOut = null;
+            int epCount = claimedInterface.getEndpointCount();
+            for (int i = 0; i < epCount; i++) {
+                UsbEndpoint ep = claimedInterface.getEndpoint(i);
+                if (ep != null && ep.getType() == UsbConstants.USB_ENDPOINT_XFER_BULK) {
+                    if (ep.getDirection() == UsbConstants.USB_DIR_IN && bulkIn == null) {
+                        bulkIn = ep;
+                    } else if (ep.getDirection() == UsbConstants.USB_DIR_OUT && bulkOut == null) {
+                        bulkOut = ep;
+                    }
+                }
+            }
+            if (bulkIn == null || bulkOut == null) {
+                return null;
+            }
+            return new UsbClaimedChannel(
+                    activeDeviceName,
+                    activeConnection,
+                    claimedInterface,
+                    bulkIn,
+                    bulkOut
+            );
+        }
     }
 
     public void shutdown() {

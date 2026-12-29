@@ -20,4 +20,7 @@ public interface AuditEventDao {
 
     @Query("SELECT * FROM audit_events WHERE inspection_id = :inspectionId ORDER BY timestamp_ms DESC")
     LiveData<List<AuditEventEntity>> observeForInspection(String inspectionId);
+
+    @Query("SELECT * FROM audit_events WHERE inspection_id = :inspectionId ORDER BY timestamp_ms ASC")
+    List<AuditEventEntity> getForInspectionSync(String inspectionId);
 }

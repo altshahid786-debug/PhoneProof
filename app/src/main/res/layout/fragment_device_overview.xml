@@ -18,6 +18,77 @@
             android:textColor="@color/pp_text_secondary"
             android:textSize="13sp" />
 
+        <!-- Dedicated Battery Health Card -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.PhoneProof.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/pp_space_md">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/pp_space_lg">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Battery Health (Target Device)"
+                        android:textColor="@color/pp_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvBatteryHealthPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_status_pill"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:text="UNAVAILABLE"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvBatteryHealthHeadline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Not collected yet"
+                    android:textColor="@color/pp_text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBatteryHealthDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="@color/pp_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvBatteryHealthLimitations"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/pp_status_warning"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- USB Descriptor Identity Card -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.PhoneProof.Card"
             android:layout_width="match_parent"
@@ -33,7 +104,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="USB Descriptor Identity (Phase 2 — Live)"
+                    android:text="USB Descriptor Identity (Phase 2)"
                     android:textColor="@color/pp_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -50,6 +121,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Android System Telemetry Card -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.PhoneProof.Card"
             android:layout_width="match_parent"
@@ -65,17 +137,18 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Android System &amp; Hardware Telemetry (Phase 3 — Unavailable)"
-                    android:textColor="@color/pp_status_muted"
+                    android:text="Android System &amp; Hardware Telemetry (Phase 3 ADB)"
+                    android:textColor="@color/pp_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvOverviewSystem"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="6dp"
-                    android:text="• Manufacturer / Model / Codename: UNAVAILABLE (requires ADB getprop)\n• Android Version / SDK / Build / Patch: UNAVAILABLE\n• CPU Architecture &amp; Processor: UNAVAILABLE\n• RAM Total &amp; Available: UNAVAILABLE\n• Storage Total &amp; Free (/data): UNAVAILABLE\n• Display Resolution &amp; Density: UNAVAILABLE\n• Battery Level / Voltage / Temp / Health: UNAVAILABLE\n• IMEI / Hardware Serial: RESTRICTED (optional, access-controlled, never used as DB key)"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="5dp"
                     android:textColor="@color/pp_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -87,6 +160,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/pp_space_lg"
+            android:layout_marginBottom="@dimen/pp_space_lg"
             android:text="@string/action_connect_device" />
 
     </LinearLayout>

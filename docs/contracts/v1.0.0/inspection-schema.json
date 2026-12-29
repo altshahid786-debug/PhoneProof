@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phoneproof.local/contracts/v1.0.0/inspection-schema.json",
+  "title": "PhoneProof InspectionBundle v1.0.0",
+  "description": "Platform-independent inspection, diagnostic result, evidence, and report integrity contract shared between Android (Java) and iOS (Swift/SwiftUI) controllers.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "inspection",
+    "controller",
+    "target",
+    "results",
+    "auditEvents"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "exportedAtEpochMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "inspection": {
+      "type": "object",
+      "required": [
+        "id",
+        "deviceLabel",
+        "status",
+        "consentGranted",
+        "createdAtEpochMs",
+        "updatedAtEpochMs"
+      ],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "deviceLabel": { "type": "string", "minLength": 1 },
+        "technicianName": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "CREATED",
+            "CONNECTING",
+            "AWAITING_AUTHORIZATION",
+            "IN_PROGRESS",
+            "PAUSED_DISCONNECTED",
+            "COMPLETED",
+            "CANCELLED"
+          ]
+        },
+        "consentGranted": { "type": "boolean" },
+        "consentTimestampEpochMs": { "type": ["integer", "null"] },
+        "connectionSummary": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAtEpochMs": { "type": "integer" },
+        "updatedAtEpochMs": { "type": "integer" },
+        "completedAtEpochMs": { "type": ["integer", "null"] }
+      }
+    },
+    "controller": {
+      "type": "object",
+      "required": ["platform", "osVersion", "appVersion", "usbHostSupported"],
+      "properties": {
+        "platform": { "type": "string", "enum": ["ANDROID", "IOS"] },
+        "osVersion": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "usbHostSupported": { "type": "boolean" }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": ["platform", "transportMode", "capabilities"],
+      "properties": {
+        "platform": { "type": "string", "enum": ["ANDROID", "IOS", "UNKNOWN"] },
+        "transportMode": {
+          "type": "string",
+          "enum": ["NONE", "USB_DESCRIPTOR_ONLY", "USB_ADB_AUTHORIZED", "GUIDED_MANUAL"]
+        },
+        "capabilities": {
+          "type": "object",
+          "required": ["usbDescriptorRead", "adbReadOnlyShell", "guidedManual"],
+          "properties": {
+            "usbDescriptorRead": { "type": "boolean" },
+            "adbReadOnlyShell": { "type": "boolean" },
+            "guidedManual": { "type": "boolean" }
+          }
+        },
+        "collectedFields": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/collectedValue" }
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/diagnosticResult" }
+    },
+    "evidence": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidenceAttachment" }
+    },
+    "auditEvents": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/auditEvent" }
+    },
+    "report": {
+      "anyOf": [
+        { "$ref": "#/$defs/reportMetadata" },
+        { "type": "null" }
+      ]
+    }
+  },
+  "$defs": {
+    "testCategory": {
+      "type": "string",
+      "enum": [
+        "DEVICE",
+        "BATTERY",
+        "DISPLAY",
+        "TOUCHSCREEN",
+        "AUDIO",
+        "CAMERA",
+        "SENSORS",
+        "CONNECTIVITY",
+        "PHYSICAL",
+        "FUNCTIONAL"
+      ]
+    },
+    "testStatus": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "WARNING", "NOT_TESTED", "UNAVAILABLE"]
+    },
+    "testMethod": {
+      "type": "string",
+      "enum": [
+        "USB_DESCRIPTOR",
+        "AUTOMATED_ADB",
+        "GUIDED_MANUAL",
+        "VISUAL_REFERENCE",
+        "UNAVAILABLE"
+      ]
+    },
+    "availabilityStatus": {
+      "type": "string",
+      "enum": ["AVAILABLE", "RESTRICTED", "UNAVAILABLE", "NOT_COLLECTED"]
+    },
+    "collectedValue": {
+      "type": "object",
+      "required": ["collectionMethod", "availabilityStatus", "collectedAtEpochMs"],
+      "properties": {
+        "value": { "type": ["string", "number", "boolean", "null"] },
+        "collectionMethod": { "$ref": "#/$defs/testMethod" },
+        "availabilityStatus": { "$ref": "#/$defs/availabilityStatus" },
+        "collectedAtEpochMs": { "type": "integer" },
+        "limitations": { "type": "string" }
+      }
+    },
+    "diagnosticResult": {
+      "type": "object",
+      "required": ["testId", "category", "testName", "status", "testMethod", "timestampEpochMs"],
+      "properties": {
+        "resultId": { "type": "string", "format": "uuid" },
+        "testId": { "type": "string", "minLength": 1 },
+        "category": { "$ref": "#/$defs/testCategory" },
+        "testName": { "type": "string" },
+        "status": { "$ref": "#/$defs/testStatus" },
+        "testMethod": { "$ref": "#/$defs/testMethod" },
+        "expectedValue": { "type": "string" },
+        "actualValue": { "type": "string" },
+        "technicianNotes": { "type": "string" },
+        "errorInfo": { "type": "string" },
+        "evidenceReference": { "type": "string" },
+        "timestampEpochMs": { "type": "integer" }
+      }
+    },
+    "evidenceAttachment": {
+      "type": "object",
+      "required": ["id", "inspectionId", "mimeType", "sha256Hash", "createdAtEpochMs"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "inspectionId": { "type": "string", "format": "uuid" },
+        "testId": { "type": ["string", "null"] },
+        "mimeType": { "type": "string" },
+        "relativeFileName": { "type": "string" },
+        "sha256Hash": { "type": "string" },
+        "caption": { "type": "string" },
+        "createdAtEpochMs": { "type": "integer" }
+      }
+    },
+    "auditEvent": {
+      "type": "object",
+      "required": ["id", "eventType", "summary", "timestampEpochMs"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "inspectionId": { "type": ["string", "null"] },
+        "eventType": { "type": "string" },
+        "summary": { "type": "string" },
+        "timestampEpochMs": { "type": "integer" }
+      }
+    },
+    "reportMetadata": {
+      "type": "object",
+      "required": [
+        "reportId",
+        "verificationId",
+        "payloadSha256",
+        "signedLocally",
+        "limitationsDisclaimer",
+        "createdAtEpochMs"
+      ],
+      "properties": {
+        "reportId": { "type": "string", "format": "uuid" },
+        "verificationId": { "type": "string", "minLength": 8 },
+        "payloadSha256": { "type": "string" },
+        "signatureAlgorithm": { "type": "string", "enum": ["ECDSA_P256_SHA256", "NONE"] },
+        "signatureBase64": { "type": ["string", "null"] },
+        "signedLocally": { "type": "boolean" },
+        "limitationsDisclaimer": { "type": "string" },
+        "createdAtEpochMs": { "type": "integer" }
+      }
+    }
+  }
+}

@@ -4,59 +4,41 @@
 
 PhoneProof uses one Android smartphone (the controller) to inspect another Android smartphone over a physical USB data connection — with **no companion app**, **no root**, **no bootloader unlock**, and **no internet permission required** for core inspections.
 
-## Current Milestone: Phase 1 & Phase 2
+## Current Milestones: Phases 1–4 (Code Complete, Physical HW QA Pending)
 
-Following the phased engineering plan, this repository currently implements:
+- **Phase 1 — Project Foundation:** Native Java 17 multi-module Gradle project (`:app`, `:core-model`, `:core-database`, `:core-usb`, `:core-adb`), Material Design 3 dark theme, Room `2.6.1` database (10 entities/DAOs, UUID PKs, WAL mode), manual DI (`AppContainer`), zero `INTERNET` permission.
+- **Phase 2 — USB Host Connection Engine:** `UsbHostCapabilityChecker`, `UsbDeviceClassifier`, `UsbVendorRegistry`, `UsbDeviceMapper`, and `UsbConnectionEngine` (API 33+/34+ compliant `RECEIVER_NOT_EXPORTED` + explicit `FLAG_MUTABLE` `PendingIntent`, safe claim/release/disconnect).
+- **Phase 3 — ADB Host Engine & Battery Health:** First-party `:core-adb` module over `UsbDeviceConnection.bulkTransfer()`, `AndroidKeyStore`-wrapped RSA-2048 key management (`AdbKeyManager`), strict `AdbCommandAllowlist` enforcement, `BatteryHealthParser` (never fabricates capacity % when OS omits full/design capacity), and `DeviceInfoParser`.
+- **Phase 4 — Sensors, Connectivity & Shared Contracts:** `ConnectivityAndSensorParser` (privacy-safe Wi-Fi/BT adapter state + sensor inventory), cross-platform `v1.0.0` JSON contract export (`InspectionBundleExporter` in `:core-database` matching [`docs/contracts/v1.0.0/inspection-schema.json`](docs/contracts/v1.0.0/inspection-schema.json)).
 
-- **Phase 1 — Project Foundation**
-  - Native **Java 17** multi-module Gradle architecture (`:app`, `:core-model`, `:core-database`, `:core-usb`)
-  - Material Design 3 dark-first diagnostic UI (`Theme.Material3.Dark.NoActionBar`) with ViewBinding and Jetpack Navigation
-  - Offline-first Room 2.6.1 database (`phoneproof.db`, WAL mode, schema export enabled) with all 10 required entities and DAOs (`inspections`, `devices`, `diagnostic_tests`, `test_results`, `customers`, `technicians`, `reports`, `attachments`, `shop_settings`, `audit_events`)
-  - UUID primary keys (never IMEI) and explicit owner-consent recording
-  - Manual constructor DI via `AppContainer` (`PhoneProofApp`)
-  - Zero `INTERNET` permission in `AndroidManifest.xml`
-
-- **Phase 2 — USB Host Connection Engine**
-  - `UsbHostCapabilityChecker` (`FEATURE_USB_HOST` + `UsbManager` check; `usb.host` declared `required="false"` so unsupported controllers still install and run Guided Manual Mode)
-  - `UsbDescriptorSnapshot` & `UsbDeviceClassifier` (identifies ADB `0xFF/0x42/0x01` + bulk IN/OUT endpoints, MTP, PTP, Mass Storage, AOA, CDC, HID, Audio, Hub, charging-only/zero-interface devices)
-  - `UsbConnectionEngine` running on a dedicated single-threaded executor with:
-    - Android 13+/14+ compliant `ContextCompat.RECEIVER_NOT_EXPORTED` dynamic receiver registration
-    - Android 12+/14+ compliant explicit `PendingIntent.FLAG_MUTABLE` USB permission requests
-    - `SecurityException`-safe descriptor reading (`getSerialNumber()` restriction awareness)
-    - Safe `openDevice()` / `claimInterface()` / `releaseInterface()` / `close()` verification without crashing on disconnects
-    - Clear troubleshooting messages for charging-only cables, USB role negotiation mismatches, OTG limits, and disabled USB debugging
-
-- **Phase 3 Readiness (Read-Only Safety Foundation Only)**
-  - `AdbCommandAllowlist` strictly validates read-only diagnostic commands and blocks shell metacharacters and destructive commands.
-  - `AdbGuidanceFragment` documents voluntary owner steps to enable/disable USB debugging.
-  - **Honest status:** ADB wire protocol framing, RSA key generation/storage, and live shell queries are **not implemented yet** — they begin in Phase 3 after physical hardware verification of Phase 2.
+## Cross-Platform Documentation & Specs
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Dual native architecture (Android Java + future separate Swift/SwiftUI iOS)
+- [COMPATIBILITY_MATRIX.md](COMPATIBILITY_MATRIX.md) — 2×2 Controller × Target & 29-test capability matrix
+- [PHASE3_ADB_DESIGN.md](PHASE3_ADB_DESIGN.md) — AOSP USB-bulk wire protocol & Keystore design
+- [docs/contracts/v1.0.0/](docs/contracts/v1.0.0/README.md) — Shared JSON Schema & canonical 29-test catalog
 
 ## Modules
 
 | Module | Type | Responsibility |
 | --- | --- | --- |
 | `:core-model` | Pure Java library | Domain enums, `CollectedValue`, `DiagnosticResult`, `DiagnosticTestCatalog`, `AdbCommandAllowlist`, `UuidGenerator` |
-| `:core-database` | Android library (Room) | 10 Room entities, 10 DAOs, `TypeConverters`, `PhoneProofDatabase`, `InspectionRepository`, `SettingsRepository` |
-| `:core-usb` | Android library | USB Host capability check, pure-Java descriptor classifier, OEM VID hint registry, `UsbConnectionEngine` |
-| `:app` | Android app (M3 Dark) | `MainActivity`, `PhoneProofViewModel`, `AppContainer`, 11 fragments, 5 RecyclerView adapters |
+| `:core-database` | Android library (Room) | 10 Room entities/DAOs, repositories, `InspectionBundleExporter` (`v1.0.0` JSON) |
+| `:core-usb` | Android library | USB Host capability check, descriptor classifier, `UsbConnectionEngine`, `UsbClaimedChannel` |
+| `:core-adb` | Android library | AOSP USB-bulk ADB codec, `AdbKeyManager`, `BatteryHealthParser`, `DeviceInfoParser`, `ConnectivityAndSensorParser`, `AdbHostController` |
+| `:app` | Android app (M3 Dark) | `MainActivity`, `PhoneProofViewModel`, `AppContainer`, 11 fragments, 5 adapters |
 
 ## Requirements & Build
 
-- JDK 17 or 21
-- Android SDK Platform 35 & Build Tools 35.0.0
-- Gradle 8.8+
+- JDK 17 or 21, Android SDK Platform 35 & Build Tools 35.0.0, Gradle 8.8+ (AGP `8.6.1`)
 
 ```bash
-# Run pure-JVM unit tests
-gradle :core-model:test :core-usb:testDebugUnitTest
+# Run JVM unit tests across all modules
+gradle :core-model:test :core-usb:testDebugUnitTest :core-adb:testDebugUnitTest
 
 # Build debug APK
 gradle :app:assembleDebug
-
-# Run Android Lint
-gradle :app:lintDebug
 ```
 
 ## Physical Hardware Verification Gate
 
-Before starting Phase 3 (ADB Host Engine), complete every check in [PHYSICAL_DEVICE_QA_CHECKLIST.md](PHYSICAL_DEVICE_QA_CHECKLIST.md) on real Android phones, cables, and OTG adapters.
+Before starting Phase 5+ or iOS implementation, complete [PHYSICAL_DEVICE_QA_CHECKLIST.md](PHYSICAL_DEVICE_QA_CHECKLIST.md) on real Android phones, cables, and OTG adapters.

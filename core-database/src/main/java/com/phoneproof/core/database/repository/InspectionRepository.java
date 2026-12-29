@@ -1,9 +1,12 @@
 package com.phoneproof.core.database.repository;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 
 import com.phoneproof.core.database.PhoneProofDatabase;
+import com.phoneproof.core.database.export.InspectionBundleExporter;
 import com.phoneproof.core.database.entity.AuditEventEntity;
 import com.phoneproof.core.database.entity.CustomerEntity;
 import com.phoneproof.core.database.entity.DeviceEntity;
@@ -368,6 +371,25 @@ public final class InspectionRepository {
                 summary,
                 System.currentTimeMillis()
         )));
+    }
+
+    public void exportInspectionBundleV1(
+            @NonNull Context context,
+            @NonNull String inspectionId,
+            @NonNull String appVersion,
+            boolean usbHostSupported,
+            @NonNull Callback<InspectionBundleExporter.ExportResult> onSuccess,
+            @NonNull Callback<String> onError
+    ) {
+        executor.execute(() -> {
+            try {
+                InspectionBundleExporter.ExportResult result = InspectionBundleExporter.exportToFile(
+                        context, db, inspectionId, appVersion, usbHostSupported);
+                onSuccess.onComplete(result);
+            } catch (Exception ex) {
+                onError.onComplete(ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+            }
+        });
     }
 
     private static String emptyToNull(String value) {

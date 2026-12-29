@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">PhoneProof</string>
     <string name="app_tagline">USB Smartphone Diagnostic Controller</string>
-    <string name="phase_badge">Phase 1 &amp; 2 Build</string>
+    <string name="phase_badge">Phase 4 Build</string>
 
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_usb">USB Link</string>

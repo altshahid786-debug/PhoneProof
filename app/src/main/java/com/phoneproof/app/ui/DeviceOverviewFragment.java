@@ -14,7 +14,12 @@ import androidx.navigation.Navigation;
 import com.phoneproof.app.PhoneProofViewModel;
 import com.phoneproof.app.R;
 import com.phoneproof.app.databinding.FragmentDeviceOverviewBinding;
+import com.phoneproof.core.adb.model.AdbDiagnosticSnapshot;
+import com.phoneproof.core.adb.parser.BatteryHealthReport;
+import com.phoneproof.core.model.TestStatus;
 import com.phoneproof.core.usb.UsbDeviceReport;
+
+import java.util.Locale;
 
 public class DeviceOverviewFragment extends Fragment {
     private FragmentDeviceOverviewBinding binding;
@@ -51,6 +56,130 @@ public class DeviceOverviewFragment extends Fragment {
                     + "Permission  : " + (dev.getDescriptor().hasPermission() ? "Granted" : "Required") + "\n"
                     + "Captured At : " + StatusStyleHelper.formatTimestamp(snapshot.getUpdatedAtMs()));
         });
+
+        renderEmptyAdbState();
+        viewModel.observeAdbSnapshot().observe(getViewLifecycleOwner(), snap -> {
+            if (snap == null) {
+                renderEmptyAdbState();
+                return;
+            }
+            renderBatteryHealth(snap.getBatteryHealth());
+            renderSystemInfo(snap);
+        });
+    }
+
+    private void renderEmptyAdbState() {
+        StatusStyleHelper.applyTestStatus(binding.tvBatteryHealthPill, TestStatus.UNAVAILABLE);
+        binding.tvBatteryHealthHeadline.setText("Battery Health: UNAVAILABLE");
+        binding.tvBatteryHealthDetails.setText(
+                "OS Health   : UNAVAILABLE (requires authorized ADB)\n"
+                        + "Est. Cap %  : UNAVAILABLE\n"
+                        + "Level       : UNAVAILABLE\n"
+                        + "Status      : UNAVAILABLE\n"
+                        + "Voltage     : UNAVAILABLE\n"
+                        + "Temperature : UNAVAILABLE\n"
+                        + "Cycle Count : UNAVAILABLE\n"
+                        + "Charge Cntr : UNAVAILABLE"
+        );
+        binding.tvBatteryHealthLimitations.setText(
+                "Connect an Android target with USB debugging enabled and approve the RSA prompt on the USB Link screen to inspect battery health. For iPhone targets, OS battery telemetry is UNAVAILABLE without undocumented Apple protocols."
+        );
+
+        binding.tvOverviewSystem.setText(
+                "Manufacturer   : UNAVAILABLE\n"
+                        + "Model          : UNAVAILABLE\n"
+                        + "Codename       : UNAVAILABLE\n"
+                        + "Android / SDK  : UNAVAILABLE\n"
+                        + "Build / Patch  : UNAVAILABLE\n"
+                        + "CPU ABI        : UNAVAILABLE\n"
+                        + "RAM            : UNAVAILABLE\n"
+                        + "Storage (/data): UNAVAILABLE\n"
+                        + "Display        : UNAVAILABLE\n"
+                        + "Sensors        : UNAVAILABLE\n"
+                        + "Wi-Fi / BT     : UNAVAILABLE\n"
+                        + "IMEI / Serial  : RESTRICTED (optional, never DB key)"
+        );
+    }
+
+    private void renderBatteryHealth(@Nullable BatteryHealthReport bat) {
+        if (bat == null) {
+            return;
+        }
+        StatusStyleHelper.applyTestStatus(binding.tvBatteryHealthPill, bat.getHealthEvaluation());
+        String headline = bat.getOsHealthLabel();
+        if (bat.getEstimatedCapacityPercent() != null) {
+            headline += "  •  Est. " + bat.getEstimatedCapacityPercent() + "%";
+        }
+        binding.tvBatteryHealthHeadline.setText("Health: " + headline);
+
+        String capText = bat.getEstimatedCapacityPercent() != null
+                ? bat.getEstimatedCapacityPercent() + "% (OS full/design ratio)"
+                : "UNAVAILABLE (not exposed by OS)";
+        String levelText = bat.getLevelPercent() != null ? bat.getLevelPercent() + "%" : "UNAVAILABLE";
+        String voltText = bat.getVoltageMillivolts() != null
+                ? String.format(Locale.ROOT, "%d mV (%.2f V)", bat.getVoltageMillivolts(), bat.getVoltageMillivolts() / 1000.0)
+                : "UNAVAILABLE";
+        String tempText = bat.getTemperatureCelsius() != null
+                ? String.format(Locale.ROOT, "%.1f °C", bat.getTemperatureCelsius())
+                : "UNAVAILABLE";
+        String cycleText = bat.getCycleCount() != null ? String.valueOf(bat.getCycleCount()) : "UNAVAILABLE";
+        String counterText = bat.getChargeCounterMicroAh() != null
+                ? String.format(Locale.ROOT, "%d mAh (%d µAh)", bat.getChargeCounterMicroAh() / 1000L, bat.getChargeCounterMicroAh())
+                : "UNAVAILABLE";
+        String techText = bat.getTechnology().isEmpty() ? "UNAVAILABLE" : bat.getTechnology();
+
+        binding.tvBatteryHealthDetails.setText(
+                "OS Health   : " + bat.getOsHealthLabel() + "\n"
+                        + "Est. Cap %  : " + capText + "\n"
+                        + "Level       : " + levelText + "\n"
+                        + "Charging    : " + bat.getChargingStatusLabel() + "\n"
+                        + "Power Src   : " + bat.getPowerSource() + "\n"
+                        + "Voltage     : " + voltText + "\n"
+                        + "Temperature : " + tempText + "\n"
+                        + "Technology  : " + techText + "\n"
+                        + "Cycle Count : " + cycleText + "\n"
+                        + "Charge Cntr : " + counterText + "\n"
+                        + "Captured At : " + StatusStyleHelper.formatTimestamp(bat.getCollectedAtMs())
+        );
+
+        String note = bat.getLimitations();
+        if (!bat.getCapacitySourceNote().isEmpty()) {
+            note = bat.getCapacitySourceNote() + "\n" + note;
+        }
+        binding.tvBatteryHealthLimitations.setText(note);
+    }
+
+    private void renderSystemInfo(AdbDiagnosticSnapshot snap) {
+        String sensorLine = snap.getSensorSummary() != null
+                ? snap.getSensorSummary().getSummaryText()
+                : "UNAVAILABLE";
+        String radioLine = snap.getRadioStatus() != null
+                ? snap.getRadioStatus().toSummary()
+                : "UNAVAILABLE";
+
+        binding.tvOverviewSystem.setText(
+                "Manufacturer   : " + orUnavail(snap.getManufacturer()) + "\n"
+                        + "Model          : " + orUnavail(snap.getModel()) + "\n"
+                        + "Codename       : " + orUnavail(snap.getCodename()) + "\n"
+                        + "Android        : " + orUnavail(snap.getAndroidVersion()) + "\n"
+                        + "SDK Level      : " + orUnavail(snap.getSdkLevel()) + "\n"
+                        + "Build ID       : " + orUnavail(snap.getBuildDisplay()) + "\n"
+                        + "Security Patch : " + orUnavail(snap.getSecurityPatch()) + "\n"
+                        + "CPU ABI        : " + orUnavail(snap.getCpuAbi()) + "\n"
+                        + "RAM            : " + orUnavail(snap.getRamSummary()) + "\n"
+                        + "Storage (/data): " + orUnavail(snap.getStorageSummary()) + "\n"
+                        + "Display Size   : " + orUnavail(snap.getDisplaySize()) + "\n"
+                        + "Display Density: " + orUnavail(snap.getDisplayDensity()) + "\n"
+                        + "Sensors        : " + sensorLine + "\n"
+                        + "Wi-Fi / BT     : " + radioLine + "\n"
+                        + "IMEI / Serial  : RESTRICTED (optional, never DB key)\n"
+                        + "Method         : AUTOMATED_ADB (read-only allowlist)\n"
+                        + "Captured At    : " + StatusStyleHelper.formatTimestamp(snap.getCollectedAtMs())
+        );
+    }
+
+    private static String orUnavail(String value) {
+        return (value == null || value.trim().isEmpty()) ? "UNAVAILABLE" : value.trim();
     }
 
     @Override

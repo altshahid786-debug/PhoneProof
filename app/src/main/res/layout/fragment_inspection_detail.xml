@@ -117,7 +117,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="PDF Report Export"
+                    android:text="Cross-Platform JSON Export &amp; PDF Report"
                     android:textColor="@color/pp_text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -126,9 +126,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Scheduled for Phase 7 (Android PDF APIs, QR verification ID, and Keystore-backed local integrity signature). All recorded observations are safely persisted in Room."
+                    android:text="Export a portable v1.0.0 InspectionBundle JSON (matching the shared Android/iOS contract) with SHA-256 hash. PDF + QR report signing arrives in Phase 7."
                     android:textColor="@color/pp_text_secondary"
                     android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExportJsonV1"
+                    style="@style/Widget.PhoneProof.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/pp_space_md"
+                    android:text="Export v1.0.0 JSON Bundle" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

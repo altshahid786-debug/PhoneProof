@@ -18,6 +18,9 @@ public interface AttachmentDao {
     @Query("SELECT * FROM attachments WHERE inspection_id = :inspectionId ORDER BY created_at_ms DESC")
     LiveData<List<AttachmentEntity>> observeForInspection(String inspectionId);
 
+    @Query("SELECT * FROM attachments WHERE inspection_id = :inspectionId ORDER BY created_at_ms ASC")
+    List<AttachmentEntity> getForInspectionSync(String inspectionId);
+
     @Query("DELETE FROM attachments WHERE id = :id")
     void deleteById(String id);
 }

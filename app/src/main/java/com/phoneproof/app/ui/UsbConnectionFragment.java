@@ -18,6 +18,7 @@ import com.phoneproof.app.PhoneProofViewModel;
 import com.phoneproof.app.R;
 import com.phoneproof.app.databinding.FragmentUsbConnectionBinding;
 import com.phoneproof.app.ui.adapter.UsbDeviceAdapter;
+import com.phoneproof.core.adb.model.AdbDiagnosticSnapshot;
 import com.phoneproof.core.usb.UsbConnectionSnapshot;
 import com.phoneproof.core.usb.UsbDescriptorSnapshot;
 import com.phoneproof.core.usb.UsbDeviceReport;
@@ -29,6 +30,9 @@ public class UsbConnectionFragment extends Fragment {
     private UsbDeviceAdapter adapter;
     @Nullable
     private UsbDeviceReport currentActive;
+    @Nullable
+    private AdbDiagnosticSnapshot latestAdbSnapshot;
+    private boolean interfaceClaimed = false;
 
     @Nullable
     @Override
@@ -51,7 +55,7 @@ public class UsbConnectionFragment extends Fragment {
 
         adapter = new UsbDeviceAdapter(device -> {
             currentActive = device;
-            renderActiveDevice(device, false, "");
+            renderActiveDevice(device, interfaceClaimed, "");
             if (!device.getDescriptor().hasPermission()) {
                 viewModel.requestUsbPermission(device.getDescriptor().getDeviceName());
             }
@@ -62,6 +66,7 @@ public class UsbConnectionFragment extends Fragment {
         binding.btnScanUsb.setOnClickListener(v -> viewModel.scanUsbDevices());
         binding.btnOpenAdbGuide.setOnClickListener(v -> nav.navigate(R.id.adbGuidanceFragment));
         binding.btnManualMode.setOnClickListener(v -> nav.navigate(R.id.diagnosticCentreFragment));
+        binding.btnViewOverviewFromUsb.setOnClickListener(v -> nav.navigate(R.id.deviceOverviewFragment));
         binding.btnReleaseUsb.setOnClickListener(v -> viewModel.releaseUsb());
 
         binding.btnRequestPermission.setOnClickListener(v -> {
@@ -73,6 +78,22 @@ public class UsbConnectionFragment extends Fragment {
         binding.btnVerifyClaim.setOnClickListener(v -> {
             if (currentActive != null) {
                 viewModel.verifyAdbInterfaceClaim(currentActive.getDescriptor().getDeviceName());
+            }
+        });
+
+        binding.btnConnectAdb.setOnClickListener(v -> viewModel.connectAdbAndCollectTelemetry());
+
+        binding.btnSaveAdbToSession.setOnClickListener(v -> {
+            if (latestAdbSnapshot == null) {
+                return;
+            }
+            boolean saved = viewModel.saveAdbSnapshotToActiveSession(latestAdbSnapshot);
+            if (!saved) {
+                Snackbar.make(v, "Create an inspection session first to save ADB telemetry.",
+                        Snackbar.LENGTH_LONG).setAction("New", a -> nav.navigate(R.id.newInspectionFragment)).show();
+            } else {
+                Snackbar.make(v, "Saved device & battery health results to active session.",
+                        Snackbar.LENGTH_SHORT).show();
             }
         });
 
@@ -93,6 +114,35 @@ public class UsbConnectionFragment extends Fragment {
         });
 
         viewModel.observeUsbSnapshot().observe(getViewLifecycleOwner(), this::renderSnapshot);
+
+        viewModel.observeAdbStatus().observe(getViewLifecycleOwner(), adbStatus -> {
+            if (adbStatus == null || binding == null) {
+                return;
+            }
+            StatusStyleHelper.applyAdbState(binding.tvAdbStatePill, adbStatus.getState());
+            binding.tvAdbStatusMessage.setText(adbStatus.getMessage());
+            if (!adbStatus.getKeyFingerprint().isEmpty()) {
+                binding.tvAdbFingerprint.setVisibility(View.VISIBLE);
+                binding.tvAdbFingerprint.setText("Controller RSA SHA-256: " + adbStatus.getKeyFingerprint());
+            } else {
+                binding.tvAdbFingerprint.setVisibility(View.GONE);
+            }
+        });
+
+        viewModel.observeAdbSnapshot().observe(getViewLifecycleOwner(), snap -> {
+            latestAdbSnapshot = snap;
+            if (binding == null) {
+                return;
+            }
+            if (snap != null && snap.getBatteryHealth() != null) {
+                binding.tvAdbBatterySummary.setVisibility(View.VISIBLE);
+                binding.tvAdbBatterySummary.setText(snap.getBatteryHealth().toCompactSummary());
+                binding.btnSaveAdbToSession.setEnabled(true);
+            } else {
+                binding.tvAdbBatterySummary.setVisibility(View.GONE);
+                binding.btnSaveAdbToSession.setEnabled(false);
+            }
+        });
     }
 
     private void renderSnapshot(@Nullable UsbConnectionSnapshot snapshot) {
@@ -108,9 +158,12 @@ public class UsbConnectionFragment extends Fragment {
         binding.rvUsbDevices.setVisibility(hasDevices ? View.VISIBLE : View.GONE);
         binding.tvUsbListEmpty.setVisibility(hasDevices ? View.GONE : View.VISIBLE);
 
+        interfaceClaimed = snapshot.isInterfaceClaimVerified();
+        binding.btnConnectAdb.setEnabled(interfaceClaimed);
+
         currentActive = snapshot.getActiveDevice();
         if (currentActive != null) {
-            renderActiveDevice(currentActive, snapshot.isInterfaceClaimVerified(), snapshot.getClaimDetail());
+            renderActiveDevice(currentActive, interfaceClaimed, snapshot.getClaimDetail());
         } else {
             binding.cardSelectedDevice.setVisibility(View.GONE);
         }
